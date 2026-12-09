@@ -3,20 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Blood & Glory — 3D AI Wrestling</title>
+  <title>Blood & Glory — 3D Live Wrestling</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
-    body { background: #090a0f; color: #f5f5f7; min-height: 100vh; padding: 10px; transition: background 0.15s; }
-    body.blood-flash { background: #2c0707; }
+    body { background: #090a0f; color: #f5f5f7; min-height: 100vh; padding: 10px; transition: background 0.14s; }
+    body.blood-flash { background: #2d0707; }
 
     #arena-stage {
       width: 100%;
-      height: 255px;
+      height: 265px;
       border-radius: 12px;
       overflow: hidden;
-      border: 1px solid rgba(239, 68, 68, 0.35);
-      background: radial-gradient(circle at 50% 25%, #2b1115 0%, #090a0f 80%);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      background: radial-gradient(circle at 50% 25%, #2b1115 0%, #090a0f 82%);
       position: relative;
       margin-bottom: 10px;
     }
@@ -37,13 +37,27 @@
       z-index: 2;
     }
     #arena-overlay-tag span {
-      background: rgba(9, 10, 15, 0.82);
+      background: rgba(9, 10, 15, 0.84);
       padding: 3px 6px;
       border-radius: 6px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+    #live-ticker {
+      position: absolute;
+      bottom: 8px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: bold;
+      color: #fde047;
+      pointer-events: none;
+      text-shadow: 0 1px 4px #000;
+      z-index: 2;
     }
     #victory-banner {
       position: absolute;
@@ -52,7 +66,7 @@
       align-items: center;
       justify-content: center;
       flex-direction: column;
-      background: rgba(0, 0, 0, 0.48);
+      background: rgba(0, 0, 0, 0.46);
       z-index: 3;
       pointer-events: none;
       text-align: center;
@@ -144,6 +158,10 @@
       <span id="stage-user-tag">YOU</span>
       <span>BARB-WIRED RING</span>
       <span id="stage-boss-tag">BOSS</span>
+    </div>
+    <div id="live-ticker">
+      <span id="live-clock">LIVE BOUT • 00:00</span>
+      <span id="live-heat">CROWD HEAT: 🔥</span>
     </div>
     <div id="victory-banner">
       <div id="victory-title">VICTORY IN BLOOD & GLORY!</div>
@@ -249,7 +267,7 @@
 
   <script>
     (function () {
-      const SAVE_KEY = 'blood_and_glory_save_v3';
+      const SAVE_KEY = 'blood_and_glory_save_final_v1';
       const EVO_STAGES = [
         { label: 'Stage 1: Raw', dmgMult: 1.0, scale: 1.0 },
         { label: 'Stage 2: Bloodied', dmgMult: 1.2, scale: 1.06 },
@@ -304,9 +322,13 @@
         } catch (e) {}
       }
 
+      // --- 3D LIVE RING, WRESTLERS & CAMERA ---
       let has3D = false;
-      let scene, camera, renderer, userRig, bossRig;
+      let scene, camera, renderer, userRig, bossRig, spotMain, spotCrimson;
       let shakeTime = 0;
+      let camFocusX = 0;
+      let camZoomZ = 8.0;
+      let hitSparks = [];
 
       function applyWrestlerAppearance() {
         if (!has3D || !userRig || !bossRig) return;
@@ -326,18 +348,32 @@
         bossRig.body.scale.set(bossScale, bossScale, bossScale);
       }
 
+      function spawnImpactBurst(x, y, z) {
+        if (!has3D || !scene) return;
+        const burstMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+        for (let i = 0; i < 7; i++) {
+          const p = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), burstMat);
+          p.position.set(x, y, z);
+          const vx = (Math.random() - 0.5) * 0.22;
+          const vy = Math.random() * 0.16 + 0.04;
+          const vz = (Math.random() - 0.5) * 0.22;
+          scene.add(p);
+          hitSparks.push({ mesh: p, vx, vy, vz, life: 18 });
+        }
+      }
+
       function init3D() {
         if (typeof THREE === 'undefined') return;
         const container = document.getElementById('arena-stage');
         const w = container.clientWidth || 360;
-        const h = container.clientHeight || 255;
+        const h = container.clientHeight || 265;
 
         scene = new THREE.Scene();
         scene.background = new THREE.Color(0x090a0f);
-        scene.fog = new THREE.FogExp2(0x090a0f, 0.045);
+        scene.fog = new THREE.FogExp2(0x090a0f, 0.042);
 
         camera = new THREE.PerspectiveCamera(44, w / h, 0.1, 80);
-        camera.position.set(0, 4.2, 8.0);
+        camera.position.set(0, 4.1, 8.0);
         camera.lookAt(0, 1.35, 0);
 
         renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -346,11 +382,11 @@
         container.appendChild(renderer.domElement);
 
         scene.add(new THREE.AmbientLight(0x525d73, 1.35));
-        const spotMain = new THREE.SpotLight(0xfff1d6, 2.3, 24, Math.PI / 4, 0.5);
+        spotMain = new THREE.SpotLight(0xfff1d6, 2.4, 25, Math.PI / 4, 0.5);
         spotMain.position.set(-4, 8.5, 4);
         scene.add(spotMain);
 
-        const spotCrimson = new THREE.SpotLight(0xef4444, 2.2, 24, Math.PI / 4, 0.5);
+        spotCrimson = new THREE.SpotLight(0xef4444, 2.3, 25, Math.PI / 4, 0.5);
         spotCrimson.position.set(4, 8.5, -3);
         scene.add(spotCrimson);
 
@@ -505,7 +541,7 @@
         window.addEventListener('resize', () => {
           if (!has3D) return;
           const nw = container.clientWidth || 360;
-          const nh = container.clientHeight || 255;
+          const nh = container.clientHeight || 265;
           camera.aspect = nw / nh;
           camera.updateProjectionMatrix();
           renderer.setSize(nw, nh);
@@ -514,35 +550,96 @@
         let t = 0;
         function animate3D() {
           requestAnimationFrame(animate3D);
-          t += 0.05;
+          t += 0.06;
+
           if (!matchOver) {
-            userRig.body.position.y = Math.sin(t) * 0.03;
-            bossRig.body.position.y = Math.sin(t + 1.4) * 0.035;
+            // Subtle live ring pacing & breathing
+            userRig.body.position.y = Math.sin(t * 1.4) * 0.035;
+            bossRig.body.position.y = Math.sin(t * 1.4 + 1.3) * 0.04;
+            if (!busy) {
+              userRig.root.position.x += (-1.2 + Math.sin(t * 0.6) * 0.18 - userRig.root.position.x) * 0.08;
+              bossRig.root.position.x += (1.2 + Math.cos(t * 0.6) * 0.18 - bossRig.root.position.x) * 0.08;
+            }
           }
+
+          // Update impact sparks
+          for (let i = hitSparks.length - 1; i >= 0; i--) {
+            const s = hitSparks[i];
+            s.mesh.position.x += s.vx;
+            s.mesh.position.y += s.vy;
+            s.mesh.position.z += s.vz;
+            s.vy -= 0.008;
+            s.life -= 1;
+            if (s.life <= 0) {
+              scene.remove(s.mesh);
+              hitSparks.splice(i, 1);
+            }
+          }
+
+          // Dynamic camera & shake
           if (shakeTime > 0) {
-            shakeTime -= 0.02;
-            camera.position.x = (Math.random() - 0.5) * 0.26;
-            camera.position.y = 4.2 + (Math.random() - 0.5) * 0.2;
+            shakeTime -= 0.022;
+            camera.position.x = camFocusX + (Math.random() - 0.5) * 0.3;
+            camera.position.y = 4.0 + (Math.random() - 0.5) * 0.24;
           } else {
-            camera.position.x += (0 - camera.position.x) * 0.15;
-            camera.position.y += (4.2 - camera.position.y) * 0.15;
+            camFocusX += (0 - camFocusX) * 0.08;
+            camZoomZ += (8.0 - camZoomZ) * 0.08;
+            camera.position.x += (camFocusX - camera.position.x) * 0.12;
+            camera.position.y += (4.05 - camera.position.y) * 0.12;
+            camera.position.z += (camZoomZ - camera.position.z) * 0.12;
           }
-          camera.lookAt(0, 1.35, 0);
+
+          if (spotCrimson) {
+            spotCrimson.intensity = 2.1 + Math.sin(t * 2.2) * 0.45;
+          }
+
+          camera.lookAt(camFocusX * 0.5, 1.35, 0);
           renderer.render(scene, camera);
         }
         animate3D();
       }
 
+      // --- LIVE BOUT CLOCK & AI RING LOOP ---
       let godMode = false;
       let creatorEdge = true;
       let matchOver = false;
       let busy = false;
       let bossTimer = null;
+      let clockInterval = null;
+      let boutSeconds = 0;
 
       const state = {
         user: { hp: 105, maxHp: 105, stamina: 105, maxStamina: 105, finisher: 0, bracing: false },
         boss: { hp: 121, maxHp: 121, stamina: 121, maxStamina: 121, finisher: 0, bracing: false }
       };
+
+      function formatClock(sec) {
+        const m = String(Math.floor(sec / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        return 'LIVE BOUT • ' + m + ':' + s;
+      }
+
+      function updateHeatBadge() {
+        const uRatio = state.user.hp / Math.max(1, state.user.maxHp);
+        const bRatio = state.boss.hp / Math.max(1, state.boss.maxHp);
+        const lowest = Math.min(uRatio, bRatio);
+        let heat = 'CROWD HEAT: 🔥';
+        if (lowest < 0.35) heat = 'CROWD HEAT: 🔥🔥🔥 BLOOD FRENZY';
+        else if (lowest < 0.7) heat = 'CROWD HEAT: 🔥🔥 ROARING';
+        document.getElementById('live-heat').textContent = heat;
+      }
+
+      function startClock() {
+        if (clockInterval) clearInterval(clockInterval);
+        boutSeconds = 0;
+        document.getElementById('live-clock').textContent = formatClock(0);
+        clockInterval = setInterval(() => {
+          if (!matchOver) {
+            boutSeconds += 1;
+            document.getElementById('live-clock').textContent = formatClock(boutSeconds);
+          }
+        }, 1000);
+      }
 
       function getBossMultiplier() {
         let m = 1.0;
@@ -581,31 +678,34 @@
         }
       }
 
-      function triggerPainEffect(rig, dir, heavy) {
+      function triggerPainEffect(rig, dir, heavy, hitX) {
         document.body.classList.add('blood-flash');
-        setTimeout(() => document.body.classList.remove('blood-flash'), 160);
+        setTimeout(() => document.body.classList.remove('blood-flash'), 150);
         if (!has3D || !rig) return;
-        shakeTime = heavy ? 0.36 : 0.18;
-        rig.body.rotation.z = dir * 0.3;
+        shakeTime = heavy ? 0.38 : 0.2;
+        camFocusX = hitX * 0.45;
+        camZoomZ = heavy ? 6.9 : 7.4;
+        rig.body.rotation.z = dir * (heavy ? 0.45 : 0.28);
+        spawnImpactBurst(hitX, 1.55, 0.1);
         setTimeout(() => {
           if (!matchOver) rig.body.rotation.z = 0;
-        }, 260);
+        }, 280);
       }
 
       function animateMove3D(rig, dir, moveType) {
         if (!has3D || !rig) return;
-        const baseX = dir > 0 ? -1.3 : 1.3;
-        const lungeDist = moveType === 'finisher' ? 1.35 : moveType === 'grapple' ? 1.1 : 0.85;
+        const baseX = dir > 0 ? -1.2 : 1.2;
+        const lungeDist = moveType === 'finisher' ? 1.45 : moveType === 'grapple' ? 1.15 : 0.9;
         rig.root.position.x = baseX + dir * lungeDist;
 
         if (moveType === 'grapple') {
-          rig.leftArm.rotation.z = dir * 1.15;
-          rig.rightArm.rotation.z = dir * 1.15;
-        } else if (moveType === 'finisher') {
-          rig.body.rotation.z = -dir * 0.35;
-          rig.rightArm.rotation.z = dir * 1.5;
-        } else {
+          rig.leftArm.rotation.z = dir * 1.25;
           rig.rightArm.rotation.z = dir * 1.25;
+        } else if (moveType === 'finisher') {
+          rig.body.rotation.z = -dir * 0.4;
+          rig.rightArm.rotation.z = dir * 1.65;
+        } else {
+          rig.rightArm.rotation.z = dir * 1.3;
         }
 
         setTimeout(() => {
@@ -615,7 +715,7 @@
             rig.leftArm.rotation.z = 0;
             rig.rightArm.rotation.z = 0;
           }
-        }, 260);
+        }, 270);
       }
 
       function setCommentary(text) {
@@ -673,6 +773,8 @@
           bossRig.chestBlood.visible = bHpPct < 40;
         }
 
+        updateHeatBadge();
+
         const lock = matchOver || busy;
         document.getElementById('act-strike').disabled = lock || u.stamina < 16;
         document.getElementById('act-grapple').disabled = lock || u.stamina < 24;
@@ -717,11 +819,13 @@
 
         matchOver = false;
         busy = false;
+        camFocusX = 0;
+        camZoomZ = 8.0;
         document.getElementById('victory-banner').classList.remove('show');
 
         if (has3D) {
-          userRig.root.position.set(-1.3, 0.45, 0);
-          bossRig.root.position.set(1.3, 0.45, 0);
+          userRig.root.position.set(-1.2, 0.45, 0);
+          bossRig.root.position.set(1.2, 0.45, 0);
           userRig.body.rotation.set(0, 0, 0);
           bossRig.body.rotation.set(0, 0, 0);
           userRig.leftArm.rotation.z = 0;
@@ -734,12 +838,12 @@
         const tagSuffix = godMode ? ' [MYTHIC]' : creatorEdge ? ' [+15%]' : '';
         document.getElementById('boss-name').textContent = bSpec.name.toUpperCase() + tagSuffix;
         document.getElementById('stage-boss-tag').textContent = bSpec.name.toUpperCase();
-        document.getElementById('match-state-txt').textContent = 'Match Active';
-        document.getElementById('turn-indicator').textContent = 'Your Turn';
+        document.getElementById('match-state-txt').textContent = 'Live Bout';
+        document.getElementById('turn-indicator').textContent = 'Your Move';
 
+        startClock();
         setCommentary(
-          bSpec.name + ' steps into the barb-wired ring! ' +
-          (godMode ? 'Mythic pressure is intense—watch every move!' : 'Trade blows and build your Finisher!')
+          'BELL RINGS! ' + bSpec.name + ' circles in the barb-wired ring—attack, counter, or time your Finisher!'
         );
         updateUI();
       }
@@ -777,16 +881,17 @@
           saveProgress();
 
           if (has3D) {
-            bossRig.body.rotation.z = -1.45;
-            userRig.leftArm.rotation.z = 2.6;
-            userRig.rightArm.rotation.z = 2.6;
+            bossRig.body.rotation.z = -1.52;
+            userRig.leftArm.rotation.z = 2.65;
+            userRig.rightArm.rotation.z = 2.65;
+            camZoomZ = 6.8;
           }
           document.getElementById('victory-title').textContent = 'GLORY ACHIEVED! (+' + gainGP + ' GP)';
           document.getElementById('victory-sub').textContent = '+' + gainXP + ' XP earned' + (leveled ? ' • LEVEL UP!' : '!');
           document.getElementById('victory-banner').classList.add('show');
           document.getElementById('match-state-txt').textContent = 'VICTORY!';
           document.getElementById('turn-indicator').textContent = 'Finished';
-          setCommentary(bSpec.name + ' goes down! You earned +' + gainXP + ' XP and +' + gainGP + ' GP!');
+          setCommentary('KNOCKOUT! ' + bSpec.name + ' crashes down! You earned +' + gainXP + ' XP and +' + gainGP + ' GP!');
           updateUI();
           return true;
         }
@@ -802,16 +907,17 @@
           saveProgress();
 
           if (has3D) {
-            userRig.body.rotation.z = 1.45;
-            bossRig.leftArm.rotation.z = -2.6;
-            bossRig.rightArm.rotation.z = -2.6;
+            userRig.body.rotation.z = 1.52;
+            bossRig.leftArm.rotation.z = -2.65;
+            bossRig.rightArm.rotation.z = -2.65;
+            camZoomZ = 6.8;
           }
           document.getElementById('victory-title').textContent = 'DEFEATED ON THE CANVAS (+8 GP)';
           document.getElementById('victory-sub').textContent = bSpec.name + ' stands tall—Enhance, Evolve, and Rematch!';
           document.getElementById('victory-banner').classList.add('show');
           document.getElementById('match-state-txt').textContent = 'DEFEATED';
           document.getElementById('turn-indicator').textContent = 'Finished';
-          setCommentary(bSpec.name + ' finishes you on the mat! Salvaged +15 XP & +8 GP.');
+          setCommentary('DOWN FOR THE COUNT! ' + bSpec.name + ' overpowers you—salvaged +15 XP & +8 GP.');
           updateUI();
           return true;
         }
@@ -820,7 +926,7 @@
 
       function bossTurn() {
         if (matchOver) return;
-        document.getElementById('turn-indicator').textContent = 'Boss Turn';
+        document.getElementById('turn-indicator').textContent = 'Boss Charging...';
         updateUI();
 
         bossTimer = setTimeout(function () {
@@ -831,9 +937,9 @@
 
           if (b.stamina < 15 && b.finisher < 100) {
             b.stamina = Math.min(b.maxStamina, b.stamina + 26);
-            setCommentary(bSpec.name + ' catches breath by the barb wires and regains stamina.');
+            setCommentary(bSpec.name + ' backs off near the barb wires, gulping air to recover stamina.');
             busy = false;
-            document.getElementById('turn-indicator').textContent = 'Your Turn';
+            document.getElementById('turn-indicator').textContent = 'Your Move';
             updateUI();
             return;
           }
@@ -848,25 +954,25 @@
           b.stamina = Math.max(0, b.stamina - cost);
 
           animateMove3D(bossRig, -1, moveCode);
-          triggerPainEffect(userRig, 1, isFin || isGrapple);
+          triggerPainEffect(userRig, 1, isFin || isGrapple, -1.0);
 
           const dealt = applyDmg(state.user, Math.round(base * mult), isFin);
           state.user.finisher = Math.min(100, state.user.finisher + 20);
 
           setCommentary(
             isFin
-              ? bSpec.name + ' unleashes a FINISHER for ' + dealt + ' brutal damage!'
+              ? 'FINISHER IMPACT! ' + bSpec.name + ' blasts you for ' + dealt + ' brutal damage!'
               : isGrapple
-              ? bSpec.name + ' locks a heavy grapple for ' + dealt + ' damage!'
-              : bSpec.name + ' connects a hard strike for ' + dealt + ' damage!'
+              ? 'SLAM! ' + bSpec.name + ' catches you in a heavy grapple for ' + dealt + ' damage!'
+              : 'CRACK! ' + bSpec.name + ' snaps your head back for ' + dealt + ' damage!'
           );
 
           if (!checkEnd()) {
             busy = false;
-            document.getElementById('turn-indicator').textContent = 'Your Turn';
+            document.getElementById('turn-indicator').textContent = 'Your Move';
             updateUI();
           }
-        }, 600);
+        }, 520);
       }
 
       function playerMove(type) {
@@ -880,7 +986,7 @@
           u.bracing = true;
           u.stamina = Math.min(u.maxStamina, u.stamina + 14);
           u.finisher = Math.min(100, u.finisher + 14);
-          setCommentary(uSpec.name + ' braces guard and recovers +14 Stamina.');
+          setCommentary(uSpec.name + ' sets a low guard, absorbing impact and regaining +14 Stamina.');
           updateUI();
           bossTurn();
           return;
@@ -894,15 +1000,15 @@
         u.stamina = Math.max(0, u.stamina - cost);
 
         animateMove3D(userRig, 1, type);
-        triggerPainEffect(bossRig, -1, isFin || type === 'grapple');
+        triggerPainEffect(bossRig, -1, isFin || type === 'grapple', 1.0);
 
         const dealt = applyDmg(state.boss, getUserAttackPower(rawBase), isFin);
         setCommentary(
           isFin
-            ? uSpec.name + ' hits a SIGNATURE FINISHER for ' + dealt + ' damage!'
+            ? 'SIGNATURE FINISHER! ' + uSpec.name + ' drives the rival down for ' + dealt + ' damage!'
             : type === 'grapple'
-            ? uSpec.name + ' executes a brutal grapple for ' + dealt + ' damage!'
-            : uSpec.name + ' lands a heavy strike for ' + dealt + ' damage!'
+            ? 'BRUTAL GRAPPLE! ' + uSpec.name + ' wrenches the rival for ' + dealt + ' damage!'
+            : 'HEAVY STRIKE! ' + uSpec.name + ' connects clean for ' + dealt + ' damage!'
         );
 
         if (!checkEnd()) {
