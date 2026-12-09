@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Blood & Glory — 3D Live Wrestlers</title>
+  <title>Blood & Glory — 3D AI Wrestling</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
     body { background: #090a0f; color: #f5f5f7; min-height: 100vh; padding: 10px; transition: background 0.15s; }
-    body.blood-flash { background: #2a0808; }
+    body.blood-flash { background: #2c0707; }
 
     #arena-stage {
       width: 100%;
@@ -37,7 +37,7 @@
       z-index: 2;
     }
     #arena-overlay-tag span {
-      background: rgba(9, 10, 15, 0.78);
+      background: rgba(9, 10, 15, 0.82);
       padding: 3px 6px;
       border-radius: 6px;
       border: 1px solid rgba(255, 255, 255, 0.12);
@@ -184,7 +184,7 @@
   <div class="card">
     <div class="f-header">
       <span>WRESTLER EVOLUTION & ENHANCE (AUTO-SAVED)</span>
-      <span class="badge evo" id="evo-stage-badge">Stage 1: Base</span>
+      <span class="badge evo" id="evo-stage-badge">Stage 1: Raw</span>
     </div>
     <div class="evo-stats">
       <span id="gp-txt">Glory Points (GP): 0</span>
@@ -203,9 +203,9 @@
         <span id="user-card-title">YOU — IRON VANGUARD</span>
         <span class="badge" id="user-wound">Clean</span>
       </div>
-      <div class="bar-label"><span>Health</span><span id="user-hp-txt">100 / 100</span></div>
+      <div class="bar-label"><span>Health</span><span id="user-hp-txt">105 / 105</span></div>
       <div class="bar"><div class="bar-fill hp" id="user-hp-bar" style="width:100%"></div></div>
-      <div class="bar-label"><span>Stamina</span><span id="user-st-txt">100 / 100</span></div>
+      <div class="bar-label"><span>Stamina</span><span id="user-st-txt">105 / 105</span></div>
       <div class="bar"><div class="bar-fill stamina" id="user-st-bar" style="width:100%"></div></div>
       <div class="bar-label"><span>Finisher Meter</span><span id="user-fn-txt">0%</span></div>
       <div class="bar"><div class="bar-fill finisher" id="user-fn-bar" style="width:0%"></div></div>
@@ -216,9 +216,9 @@
         <span id="boss-name">CRIMSON VALKYRIE</span>
         <span class="badge" id="boss-wound">Clean</span>
       </div>
-      <div class="bar-label"><span>Health</span><span id="boss-hp-txt">115 / 115</span></div>
+      <div class="bar-label"><span>Health</span><span id="boss-hp-txt">121 / 121</span></div>
       <div class="bar"><div class="bar-fill hp" id="boss-hp-bar" style="width:100%"></div></div>
-      <div class="bar-label"><span>Stamina</span><span id="boss-st-txt">115 / 115</span></div>
+      <div class="bar-label"><span>Stamina</span><span id="boss-st-txt">121 / 121</span></div>
       <div class="bar"><div class="bar-fill stamina" id="boss-st-bar" style="width:100%"></div></div>
       <div class="bar-label"><span>Finisher Meter</span><span id="boss-fn-txt">0%</span></div>
       <div class="bar"><div class="bar-fill finisher" id="boss-fn-bar" style="width:0%"></div></div>
@@ -249,7 +249,7 @@
 
   <script>
     (function () {
-      const SAVE_KEY = 'blood_and_glory_save_v2';
+      const SAVE_KEY = 'blood_and_glory_save_v3';
       const EVO_STAGES = [
         { label: 'Stage 1: Raw', dmgMult: 1.0, scale: 1.0 },
         { label: 'Stage 2: Bloodied', dmgMult: 1.2, scale: 1.06 },
@@ -304,7 +304,6 @@
         } catch (e) {}
       }
 
-      // --- 3D DETAILED WRESTLERS & BARB-WIRED RING ---
       let has3D = false;
       let scene, camera, renderer, userRig, bossRig;
       let shakeTime = 0;
@@ -355,7 +354,6 @@
         spotCrimson.position.set(4, 8.5, -3);
         scene.add(spotCrimson);
 
-        // Ring Canvas with Gritty Blood Marks
         const rCanvas = document.createElement('canvas');
         rCanvas.width = 256; rCanvas.height = 256;
         const ctx = rCanvas.getContext('2d');
@@ -375,7 +373,6 @@
         ringBase.position.y = 0.225;
         scene.add(ringBase);
 
-        // Corner Posts & Barb-Wired Ropes
         const posts = [[-3.0, -3.0], [3.0, -3.0], [3.0, 3.0], [-3.0, 3.0]];
         const postMat = new THREE.MeshStandardMaterial({ color: 0x52525b, metalness: 0.75, roughness: 0.3 });
         const padMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.6 });
@@ -412,7 +409,6 @@
           }
         });
 
-        // Detailed Fighter Builder (Shoulders, Chest Gear, Gloves, Boots, Wounds)
         function buildDetailedWrestler(spec, facingDir) {
           const root = new THREE.Group();
           const body = new THREE.Group();
@@ -423,17 +419,14 @@
           const bootMat = new THREE.MeshStandardMaterial({ color: spec.bootHex, roughness: 0.5, metalness: 0.2 });
           const bloodMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.28 });
 
-          // Lower trunks / waist
           const trunks = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.25, 0.34, 12), bootMat);
           trunks.position.y = 0.96;
           body.add(trunks);
 
-          // Broad upper chest / armor gear
           const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.29, 0.66, 14), gearMat);
           chest.position.y = 1.44;
           body.add(chest);
 
-          // Shoulder pads
           const padGeo = new THREE.SphereGeometry(0.16, 10, 10);
           const lPad = new THREE.Mesh(padGeo, gearMat);
           lPad.position.set(0, 1.72, -0.42);
@@ -441,7 +434,6 @@
           rPad.position.set(0, 1.72, 0.42);
           body.add(lPad, rPad);
 
-          // Head & Brow/Mask ridge
           const head = new THREE.Mesh(new THREE.SphereGeometry(0.23, 14, 14), skinMat);
           head.position.y = 2.04;
           body.add(head);
@@ -450,7 +442,6 @@
           brow.position.set(facingDir * 0.16, 2.09, 0);
           body.add(brow);
 
-          // Wounds / Blood Patches
           const faceCut = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), bloodMat);
           faceCut.position.set(facingDir * 0.15, 2.02, 0.14);
           faceCut.visible = false;
@@ -462,7 +453,6 @@
           chestBlood.visible = false;
           body.add(chestBlood);
 
-          // Arms + Gloves
           const armGeo = new THREE.CylinderGeometry(0.085, 0.075, 0.56, 8);
           const gloveGeo = new THREE.SphereGeometry(0.115, 10, 10);
 
@@ -484,7 +474,6 @@
 
           body.add(leftArmGroup, rightArmGroup);
 
-          // Legs + Boots
           const legGeo = new THREE.CylinderGeometry(0.105, 0.088, 0.48, 8);
           const bootGeo = new THREE.CylinderGeometry(0.095, 0.105, 0.34, 8);
 
@@ -544,7 +533,6 @@
         animate3D();
       }
 
-      // --- GAME LOGIC ---
       let godMode = false;
       let creatorEdge = true;
       let matchOver = false;
@@ -553,7 +541,7 @@
 
       const state = {
         user: { hp: 105, maxHp: 105, stamina: 105, maxStamina: 105, finisher: 0, bracing: false },
-        boss: { hp: 120, maxHp: 120, stamina: 120, maxStamina: 120, finisher: 0, bracing: false }
+        boss: { hp: 121, maxHp: 121, stamina: 121, maxStamina: 121, finisher: 0, bracing: false }
       };
 
       function getBossMultiplier() {
