@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Blood & Glory — 3D Brutal Wrestling</title>
+  <title>Blood & Glory — 3D Live Wrestlers</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
@@ -12,7 +12,7 @@
 
     #arena-stage {
       width: 100%;
-      height: 245px;
+      height: 255px;
       border-radius: 12px;
       overflow: hidden;
       border: 1px solid rgba(239, 68, 68, 0.35);
@@ -37,10 +37,10 @@
       z-index: 2;
     }
     #arena-overlay-tag span {
-      background: rgba(9, 10, 15, 0.72);
+      background: rgba(9, 10, 15, 0.78);
       padding: 3px 6px;
       border-radius: 6px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.12);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -83,6 +83,18 @@
     .badge.critical { background: #991b1b; color: #fff; }
     .badge.evo { background: rgba(250, 204, 21, 0.2); color: #fde047; }
 
+    .roster-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .roster-box { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #cbd5e1; }
+    select {
+      background: #0d1019;
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 8px;
+      padding: 8px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
     .bar-label { font-size: 11px; color: #cbd5e1; display: flex; justify-content: space-between; margin-top: 4px; }
     .bar { height: 7px; background: rgba(255, 255, 255, 0.1); border-radius: 999px; overflow: hidden; margin-top: 2px; }
     .bar-fill.hp { height: 100%; background: linear-gradient(90deg, #b91c1c, #ef4444); transition: width 0.2s; }
@@ -115,7 +127,6 @@
     .evo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
     .btn-enh { background: #0f766e; }
     .btn-evolve { background: #7e22ce; }
-    .btn-reset-save { background: #334155; }
     .evo-stats { font-size: 11px; color: #cbd5e1; margin-top: 6px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
 
     .live-tag { font-size: 11px; color: #f87171; font-weight: bold; }
@@ -123,8 +134,7 @@
     .status-line { font-size: 11px; color: #94a3b8; margin-top: 8px; display: flex; justify-content: space-between; }
 
     @media (max-width: 640px) {
-      .grid-2 { grid-template-columns: 1fr; }
-      .evo-grid { grid-template-columns: 1fr; }
+      .grid-2, .roster-row, .evo-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -143,24 +153,42 @@
 
   <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-      <strong style="font-size:13px;">BLOOD & GLORY — Match Setup</strong>
+      <strong style="font-size:13px;">BLOOD & GLORY — Live Roster & Match</strong>
       <span style="font-size:11px; color:#94a3b8;" id="match-state-txt">Match Active</span>
+    </div>
+    <div class="roster-row">
+      <div class="roster-box">
+        <label for="select-user">Your Wrestler</label>
+        <select id="select-user">
+          <option value="vanguard">Iron Vanguard (Balanced Striker)</option>
+          <option value="reaper">Barbwire Reaper (Heavy Power)</option>
+          <option value="viper">Crimson Viper (High Stamina)</option>
+        </select>
+      </div>
+      <div class="roster-box">
+        <label for="select-boss">Opponent / Boss</label>
+        <select id="select-boss">
+          <option value="valkyrie">Crimson Valkyrie (Creator)</option>
+          <option value="titan">Razor Titan (Brawler)</option>
+          <option value="undying">Undying Reign (Mythic)</option>
+        </select>
+      </div>
     </div>
     <div class="controls-row">
       <button id="btn-boss-tier" class="active-mode">Creator Boss: +15% Edge</button>
       <button id="btn-god-mode">Almost-Impossible Boss: OFF</button>
-      <button id="btn-reset">Rematch</button>
+      <button id="btn-reset">Start / Rematch</button>
     </div>
   </div>
 
   <div class="card">
     <div class="f-header">
       <span>WRESTLER EVOLUTION & ENHANCE (AUTO-SAVED)</span>
-      <span class="badge evo" id="evo-stage-badge">Stage 1: Iron Vanguard</span>
+      <span class="badge evo" id="evo-stage-badge">Stage 1: Base</span>
     </div>
     <div class="evo-stats">
       <span id="gp-txt">Glory Points (GP): 0</span>
-      <span id="bonus-txt">Power Bonus: +0 | Grit Bonus: +0 HP/Stamina</span>
+      <span id="bonus-txt">Power +0 | Grit +0 | Evo 1.00x</span>
     </div>
     <div class="evo-grid">
       <button class="btn-enh" id="btn-enh-power">Enhance Power (-25 GP)</button>
@@ -185,7 +213,7 @@
 
     <div class="card" style="border-color: rgba(220,38,38,0.55);">
       <div class="f-header">
-        <span id="boss-name">CRIMSON VALKYRIE (+15% CREATOR)</span>
+        <span id="boss-name">CRIMSON VALKYRIE</span>
         <span class="badge" id="boss-wound">Clean</span>
       </div>
       <div class="bar-label"><span>Health</span><span id="boss-hp-txt">115 / 115</span></div>
@@ -212,7 +240,7 @@
 
   <div class="card">
     <div class="live-tag">● LIVE AI RING COMMENTARY</div>
-    <div id="commentary-text">Barb wires hum under the spotlights. Win bouts, earn GP, and evolve your fighter!</div>
+    <div id="commentary-text">Barb wires hum under the spotlights. Pick your wrestler and step into the ring!</div>
     <div class="status-line">
       <span id="user-xp-txt">XP: 0 | Level: 1</span>
       <span id="edge-info">Boss Tier: +15% Creator Edge</span>
@@ -221,12 +249,24 @@
 
   <script>
     (function () {
-      const SAVE_KEY = 'blood_and_glory_save_v1';
+      const SAVE_KEY = 'blood_and_glory_save_v2';
       const EVO_STAGES = [
-        { name: 'Iron Vanguard', dmgMult: 1.0, gearHex: 0x2563eb },
-        { name: 'Bloodied Striker', dmgMult: 1.2, gearHex: 0xd97706 },
-        { name: 'Apex Berserker', dmgMult: 1.45, gearHex: 0xdc2626 }
+        { label: 'Stage 1: Raw', dmgMult: 1.0, scale: 1.0 },
+        { label: 'Stage 2: Bloodied', dmgMult: 1.2, scale: 1.06 },
+        { label: 'Stage 3: Apex', dmgMult: 1.45, scale: 1.12 }
       ];
+
+      const ROSTER_USER = {
+        vanguard: { name: 'Iron Vanguard', hp: 105, stamina: 105, powerAdd: 2, gearHex: 0x2563eb, skinHex: 0xd69e7e, bootHex: 0x1e293b },
+        reaper:   { name: 'Barbwire Reaper', hp: 115, stamina: 95,  powerAdd: 5, gearHex: 0x7c2d12, skinHex: 0xc48b69, bootHex: 0x18181b },
+        viper:    { name: 'Crimson Viper', hp: 95,  stamina: 120, powerAdd: 3, gearHex: 0x0f766e, skinHex: 0xdda17e, bootHex: 0x111827 }
+      };
+
+      const ROSTER_BOSS = {
+        valkyrie: { name: 'Crimson Valkyrie', hp: 105, stamina: 105, gearHex: 0x991b1b, skinHex: 0xc48b69, bootHex: 0x27090d },
+        titan:    { name: 'Razor Titan',      hp: 120, stamina: 100, gearHex: 0x7f1d1d, skinHex: 0xb07858, bootHex: 0x18181b },
+        undying:  { name: 'Undying Reign',    hp: 135, stamina: 125, gearHex: 0x450a0a, skinHex: 0xa87152, bootHex: 0x09090b }
+      };
 
       let prog = {
         xp: 0,
@@ -234,21 +274,25 @@
         gp: 0,
         powerBonus: 0,
         gritBonus: 0,
-        evoIndex: 0
+        evoIndex: 0,
+        userId: 'vanguard',
+        bossId: 'valkyrie'
       };
 
       function loadSave() {
         try {
           const raw = localStorage.getItem(SAVE_KEY);
           if (raw) {
-            const parsed = JSON.parse(raw);
+            const p = JSON.parse(raw);
             prog = {
-              xp: Number(parsed.xp) || 0,
-              level: Math.max(1, Number(parsed.level) || 1),
-              gp: Math.max(0, Number(parsed.gp) || 0),
-              powerBonus: Math.max(0, Number(parsed.powerBonus) || 0),
-              gritBonus: Math.max(0, Number(parsed.gritBonus) || 0),
-              evoIndex: Math.min(EVO_STAGES.length - 1, Math.max(0, Number(parsed.evoIndex) || 0))
+              xp: Number(p.xp) || 0,
+              level: Math.max(1, Number(p.level) || 1),
+              gp: Math.max(0, Number(p.gp) || 0),
+              powerBonus: Math.max(0, Number(p.powerBonus) || 0),
+              gritBonus: Math.max(0, Number(p.gritBonus) || 0),
+              evoIndex: Math.min(EVO_STAGES.length - 1, Math.max(0, Number(p.evoIndex) || 0)),
+              userId: ROSTER_USER[p.userId] ? p.userId : 'vanguard',
+              bossId: ROSTER_BOSS[p.bossId] ? p.bossId : 'valkyrie'
             };
           }
         } catch (e) {}
@@ -260,31 +304,41 @@
         } catch (e) {}
       }
 
-      // --- 3D ARENA SETUP ---
+      // --- 3D DETAILED WRESTLERS & BARB-WIRED RING ---
       let has3D = false;
       let scene, camera, renderer, userRig, bossRig;
       let shakeTime = 0;
 
-      function applyEvoVisual() {
-        if (!has3D || !userRig) return;
-        const stage = EVO_STAGES[prog.evoIndex] || EVO_STAGES[0];
-        userRig.gearMat.color.setHex(stage.gearHex);
-        const scaleBoost = 1 + prog.evoIndex * 0.06;
-        userRig.body.scale.set(scaleBoost, scaleBoost, scaleBoost);
+      function applyWrestlerAppearance() {
+        if (!has3D || !userRig || !bossRig) return;
+        const uSpec = ROSTER_USER[prog.userId] || ROSTER_USER.vanguard;
+        const bSpec = ROSTER_BOSS[prog.bossId] || ROSTER_BOSS.valkyrie;
+        const evo = EVO_STAGES[prog.evoIndex] || EVO_STAGES[0];
+
+        userRig.gearMat.color.setHex(uSpec.gearHex);
+        userRig.skinMat.color.setHex(uSpec.skinHex);
+        userRig.bootMat.color.setHex(uSpec.bootHex);
+        userRig.body.scale.set(evo.scale, evo.scale, evo.scale);
+
+        bossRig.gearMat.color.setHex(bSpec.gearHex);
+        bossRig.skinMat.color.setHex(bSpec.skinHex);
+        bossRig.bootMat.color.setHex(bSpec.bootHex);
+        const bossScale = prog.bossId === 'undying' ? 1.12 : prog.bossId === 'titan' ? 1.07 : 1.0;
+        bossRig.body.scale.set(bossScale, bossScale, bossScale);
       }
 
       function init3D() {
         if (typeof THREE === 'undefined') return;
         const container = document.getElementById('arena-stage');
         const w = container.clientWidth || 360;
-        const h = container.clientHeight || 245;
+        const h = container.clientHeight || 255;
 
         scene = new THREE.Scene();
         scene.background = new THREE.Color(0x090a0f);
         scene.fog = new THREE.FogExp2(0x090a0f, 0.045);
 
         camera = new THREE.PerspectiveCamera(44, w / h, 0.1, 80);
-        camera.position.set(0, 4.3, 8.2);
+        camera.position.set(0, 4.2, 8.0);
         camera.lookAt(0, 1.35, 0);
 
         renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -292,27 +346,28 @@
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         container.appendChild(renderer.domElement);
 
-        scene.add(new THREE.AmbientLight(0x4b5563, 1.3));
-        const spotWhite = new THREE.SpotLight(0xfff1d6, 2.2, 24, Math.PI / 4, 0.5);
-        spotWhite.position.set(-4, 8, 4);
-        scene.add(spotWhite);
+        scene.add(new THREE.AmbientLight(0x525d73, 1.35));
+        const spotMain = new THREE.SpotLight(0xfff1d6, 2.3, 24, Math.PI / 4, 0.5);
+        spotMain.position.set(-4, 8.5, 4);
+        scene.add(spotMain);
 
-        const spotRed = new THREE.SpotLight(0xef4444, 2.1, 24, Math.PI / 4, 0.5);
-        spotRed.position.set(4, 8, -3);
-        scene.add(spotRed);
+        const spotCrimson = new THREE.SpotLight(0xef4444, 2.2, 24, Math.PI / 4, 0.5);
+        spotCrimson.position.set(4, 8.5, -3);
+        scene.add(spotCrimson);
 
+        // Ring Canvas with Gritty Blood Marks
         const rCanvas = document.createElement('canvas');
         rCanvas.width = 256; rCanvas.height = 256;
         const ctx = rCanvas.getContext('2d');
-        ctx.fillStyle = '#232634'; ctx.fillRect(0, 0, 256, 256);
+        ctx.fillStyle = '#222533'; ctx.fillRect(0, 0, 256, 256);
         ctx.strokeStyle = '#991b1b'; ctx.lineWidth = 8; ctx.strokeRect(10, 10, 236, 236);
-        ctx.fillStyle = 'rgba(153, 27, 27, 0.35)';
-        ctx.beginPath(); ctx.arc(95, 130, 18, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(165, 118, 22, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(153, 27, 27, 0.38)';
+        ctx.beginPath(); ctx.arc(92, 132, 18, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(166, 120, 22, 0, Math.PI * 2); ctx.fill();
 
         const ringTex = new THREE.CanvasTexture(rCanvas);
-        const sideMat = new THREE.MeshStandardMaterial({ color: 0x181a24, roughness: 0.8 });
-        const topMat = new THREE.MeshStandardMaterial({ map: ringTex, roughness: 0.75 });
+        const sideMat = new THREE.MeshStandardMaterial({ color: 0x171923, roughness: 0.8 });
+        const topMat = new THREE.MeshStandardMaterial({ map: ringTex, roughness: 0.72 });
         const ringBase = new THREE.Mesh(
           new THREE.BoxGeometry(6.4, 0.45, 6.4),
           [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]
@@ -320,11 +375,12 @@
         ringBase.position.y = 0.225;
         scene.add(ringBase);
 
+        // Corner Posts & Barb-Wired Ropes
         const posts = [[-3.0, -3.0], [3.0, -3.0], [3.0, 3.0], [-3.0, 3.0]];
-        const postMat = new THREE.MeshStandardMaterial({ color: 0x52525b, metalness: 0.7, roughness: 0.3 });
+        const postMat = new THREE.MeshStandardMaterial({ color: 0x52525b, metalness: 0.75, roughness: 0.3 });
         const padMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.6 });
-        const wireMat = new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.8, roughness: 0.25 });
-        const barbMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4 });
+        const wireMat = new THREE.MeshStandardMaterial({ color: 0xe4e4e7, metalness: 0.85, roughness: 0.22 });
+        const barbMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35 });
 
         posts.forEach(([x, z]) => {
           const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 2.0, 10), postMat);
@@ -349,70 +405,118 @@
             scene.add(rope);
 
             for (let t = 0.2; t <= 0.8; t += 0.3) {
-              const barb = new THREE.Mesh(new THREE.OctahedronGeometry(0.05, 0), barbMat);
+              const barb = new THREE.Mesh(new THREE.OctahedronGeometry(0.052, 0), barbMat);
               barb.position.set(a[0] + dx * t, y, a[1] + dz * t);
               scene.add(barb);
             }
           }
         });
 
-        function buildWrestler(gearHex, skinHex, facingDir) {
+        // Detailed Fighter Builder (Shoulders, Chest Gear, Gloves, Boots, Wounds)
+        function buildDetailedWrestler(spec, facingDir) {
           const root = new THREE.Group();
           const body = new THREE.Group();
           root.add(body);
 
-          const skinMat = new THREE.MeshStandardMaterial({ color: skinHex, roughness: 0.55 });
-          const gearMat = new THREE.MeshStandardMaterial({ color: gearHex, roughness: 0.45, metalness: 0.25 });
-          const bloodMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.3 });
+          const skinMat = new THREE.MeshStandardMaterial({ color: spec.skinHex, roughness: 0.55 });
+          const gearMat = new THREE.MeshStandardMaterial({ color: spec.gearHex, roughness: 0.42, metalness: 0.3 });
+          const bootMat = new THREE.MeshStandardMaterial({ color: spec.bootHex, roughness: 0.5, metalness: 0.2 });
+          const bloodMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.28 });
 
-          const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.28, 0.95, 12), gearMat);
-          torso.position.y = 1.32;
-          body.add(torso);
+          // Lower trunks / waist
+          const trunks = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.25, 0.34, 12), bootMat);
+          trunks.position.y = 0.96;
+          body.add(trunks);
 
-          const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 14), skinMat);
-          head.position.y = 2.02;
+          // Broad upper chest / armor gear
+          const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.29, 0.66, 14), gearMat);
+          chest.position.y = 1.44;
+          body.add(chest);
+
+          // Shoulder pads
+          const padGeo = new THREE.SphereGeometry(0.16, 10, 10);
+          const lPad = new THREE.Mesh(padGeo, gearMat);
+          lPad.position.set(0, 1.72, -0.42);
+          const rPad = new THREE.Mesh(padGeo, gearMat);
+          rPad.position.set(0, 1.72, 0.42);
+          body.add(lPad, rPad);
+
+          // Head & Brow/Mask ridge
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.23, 14, 14), skinMat);
+          head.position.y = 2.04;
           body.add(head);
 
+          const brow = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.36), bootMat);
+          brow.position.set(facingDir * 0.16, 2.09, 0);
+          body.add(brow);
+
+          // Wounds / Blood Patches
           const faceCut = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), bloodMat);
-          faceCut.position.set(facingDir * 0.14, 2.02, 0.16);
+          faceCut.position.set(facingDir * 0.15, 2.02, 0.14);
           faceCut.visible = false;
           body.add(faceCut);
 
-          const chestBlood = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), bloodMat);
-          chestBlood.position.set(facingDir * 0.18, 1.42, 0.22);
-          chestBlood.scale.set(0.5, 1.2, 0.8);
+          const chestBlood = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), bloodMat);
+          chestBlood.position.set(facingDir * 0.22, 1.48, 0.14);
+          chestBlood.scale.set(0.5, 1.25, 0.9);
           chestBlood.visible = false;
           body.add(chestBlood);
 
-          const armGeo = new THREE.CylinderGeometry(0.09, 0.08, 0.72, 8);
-          const leftArm = new THREE.Mesh(armGeo, skinMat);
-          leftArm.position.set(0, 1.38, -0.42);
-          const rightArm = new THREE.Mesh(armGeo, skinMat);
-          rightArm.position.set(0, 1.38, 0.42);
-          body.add(leftArm, rightArm);
+          // Arms + Gloves
+          const armGeo = new THREE.CylinderGeometry(0.085, 0.075, 0.56, 8);
+          const gloveGeo = new THREE.SphereGeometry(0.115, 10, 10);
 
-          const legGeo = new THREE.CylinderGeometry(0.11, 0.09, 0.78, 8);
-          const leftLeg = new THREE.Mesh(legGeo, skinMat);
-          leftLeg.position.set(0, 0.45, -0.17);
-          const rightLeg = new THREE.Mesh(legGeo, skinMat);
-          rightLeg.position.set(0, 0.45, 0.17);
-          body.add(leftLeg, rightLeg);
+          const leftArmGroup = new THREE.Group();
+          leftArmGroup.position.set(0, 1.66, -0.44);
+          const lArm = new THREE.Mesh(armGeo, skinMat);
+          lArm.position.y = -0.25;
+          const lGlove = new THREE.Mesh(gloveGeo, bootMat);
+          lGlove.position.y = -0.54;
+          leftArmGroup.add(lArm, lGlove);
+
+          const rightArmGroup = new THREE.Group();
+          rightArmGroup.position.set(0, 1.66, 0.44);
+          const rArm = new THREE.Mesh(armGeo, skinMat);
+          rArm.position.y = -0.25;
+          const rGlove = new THREE.Mesh(gloveGeo, bootMat);
+          rGlove.position.y = -0.54;
+          rightArmGroup.add(rArm, rGlove);
+
+          body.add(leftArmGroup, rightArmGroup);
+
+          // Legs + Boots
+          const legGeo = new THREE.CylinderGeometry(0.105, 0.088, 0.48, 8);
+          const bootGeo = new THREE.CylinderGeometry(0.095, 0.105, 0.34, 8);
+
+          const lLeg = new THREE.Mesh(legGeo, skinMat);
+          lLeg.position.set(0, 0.62, -0.17);
+          const lBoot = new THREE.Mesh(bootGeo, bootMat);
+          lBoot.position.set(0, 0.22, -0.17);
+
+          const rLeg = new THREE.Mesh(legGeo, skinMat);
+          rLeg.position.set(0, 0.62, 0.17);
+          const rBoot = new THREE.Mesh(bootGeo, bootMat);
+          rBoot.position.set(0, 0.22, 0.17);
+
+          body.add(lLeg, lBoot, rLeg, rBoot);
 
           root.position.y = 0.45;
           scene.add(root);
-          return { root, body, leftArm, rightArm, gearMat, faceCut, chestBlood };
+          return {
+            root, body, leftArm: leftArmGroup, rightArm: rightArmGroup,
+            skinMat, gearMat, bootMat, faceCut, chestBlood
+          };
         }
 
-        const startStage = EVO_STAGES[prog.evoIndex] || EVO_STAGES[0];
-        userRig = buildWrestler(startStage.gearHex, 0xd69e7e, 1);
-        bossRig = buildWrestler(0x991b1b, 0xc48b69, -1);
+        userRig = buildDetailedWrestler(ROSTER_USER[prog.userId] || ROSTER_USER.vanguard, 1);
+        bossRig = buildDetailedWrestler(ROSTER_BOSS[prog.bossId] || ROSTER_BOSS.valkyrie, -1);
         has3D = true;
-        applyEvoVisual();
+        applyWrestlerAppearance();
 
         window.addEventListener('resize', () => {
           if (!has3D) return;
           const nw = container.clientWidth || 360;
-          const nh = container.clientHeight || 245;
+          const nh = container.clientHeight || 255;
           camera.aspect = nw / nh;
           camera.updateProjectionMatrix();
           renderer.setSize(nw, nh);
@@ -424,15 +528,15 @@
           t += 0.05;
           if (!matchOver) {
             userRig.body.position.y = Math.sin(t) * 0.03;
-            bossRig.body.position.y = Math.sin(t + 1.5) * 0.035;
+            bossRig.body.position.y = Math.sin(t + 1.4) * 0.035;
           }
           if (shakeTime > 0) {
             shakeTime -= 0.02;
-            camera.position.x = (Math.random() - 0.5) * 0.25;
-            camera.position.y = 4.3 + (Math.random() - 0.5) * 0.2;
+            camera.position.x = (Math.random() - 0.5) * 0.26;
+            camera.position.y = 4.2 + (Math.random() - 0.5) * 0.2;
           } else {
             camera.position.x += (0 - camera.position.x) * 0.15;
-            camera.position.y += (4.3 - camera.position.y) * 0.15;
+            camera.position.y += (4.2 - camera.position.y) * 0.15;
           }
           camera.lookAt(0, 1.35, 0);
           renderer.render(scene, camera);
@@ -448,26 +552,31 @@
       let bossTimer = null;
 
       const state = {
-        user: { hp: 100, maxHp: 100, stamina: 100, maxStamina: 100, finisher: 0, bracing: false },
-        boss: { hp: 115, maxHp: 115, stamina: 115, maxStamina: 115, finisher: 0, bracing: false }
+        user: { hp: 105, maxHp: 105, stamina: 105, maxStamina: 105, finisher: 0, bracing: false },
+        boss: { hp: 120, maxHp: 120, stamina: 120, maxStamina: 120, finisher: 0, bracing: false }
       };
 
-      function getMultiplier() {
-        if (godMode) return 1.85;
-        return creatorEdge ? 1.15 : 1.0;
+      function getBossMultiplier() {
+        let m = 1.0;
+        if (creatorEdge) m *= 1.15;
+        if (godMode) m *= 1.6;
+        return m;
       }
 
       function getUserMaxStats() {
+        const uSpec = ROSTER_USER[prog.userId] || ROSTER_USER.vanguard;
         const lvBonus = (prog.level - 1) * 8;
-        const maxHp = 100 + lvBonus + prog.gritBonus * 10;
-        const maxStamina = 100 + (prog.level - 1) * 5 + prog.gritBonus * 8;
-        return { maxHp, maxStamina };
+        return {
+          maxHp: uSpec.hp + lvBonus + prog.gritBonus * 10,
+          maxStamina: uSpec.stamina + (prog.level - 1) * 5 + prog.gritBonus * 8
+        };
       }
 
       function getUserAttackPower(rawBase) {
-        const stage = EVO_STAGES[prog.evoIndex] || EVO_STAGES[0];
+        const uSpec = ROSTER_USER[prog.userId] || ROSTER_USER.vanguard;
+        const evo = EVO_STAGES[prog.evoIndex] || EVO_STAGES[0];
         const lvDmg = (prog.level - 1) * 3;
-        return Math.round((rawBase + lvDmg + prog.powerBonus * 4) * stage.dmgMult);
+        return Math.round((rawBase + uSpec.powerAdd + lvDmg + prog.powerBonus * 4) * evo.dmgMult);
       }
 
       function setWoundBadge(elId, ratio) {
@@ -488,22 +597,37 @@
         document.body.classList.add('blood-flash');
         setTimeout(() => document.body.classList.remove('blood-flash'), 160);
         if (!has3D || !rig) return;
-        shakeTime = heavy ? 0.35 : 0.18;
-        rig.body.rotation.z = dir * 0.28;
+        shakeTime = heavy ? 0.36 : 0.18;
+        rig.body.rotation.z = dir * 0.3;
         setTimeout(() => {
           if (!matchOver) rig.body.rotation.z = 0;
         }, 260);
       }
 
-      function lunge3D(rig, dir) {
+      function animateMove3D(rig, dir, moveType) {
         if (!has3D || !rig) return;
         const baseX = dir > 0 ? -1.3 : 1.3;
-        rig.root.position.x = baseX + dir * 0.95;
-        rig.rightArm.rotation.z = dir * 1.2;
+        const lungeDist = moveType === 'finisher' ? 1.35 : moveType === 'grapple' ? 1.1 : 0.85;
+        rig.root.position.x = baseX + dir * lungeDist;
+
+        if (moveType === 'grapple') {
+          rig.leftArm.rotation.z = dir * 1.15;
+          rig.rightArm.rotation.z = dir * 1.15;
+        } else if (moveType === 'finisher') {
+          rig.body.rotation.z = -dir * 0.35;
+          rig.rightArm.rotation.z = dir * 1.5;
+        } else {
+          rig.rightArm.rotation.z = dir * 1.25;
+        }
+
         setTimeout(() => {
-          rig.root.position.x = baseX;
-          rig.rightArm.rotation.z = 0;
-        }, 240);
+          if (!matchOver) {
+            rig.root.position.x = baseX;
+            rig.body.rotation.z = 0;
+            rig.leftArm.rotation.z = 0;
+            rig.rightArm.rotation.z = 0;
+          }
+        }, 260);
       }
 
       function setCommentary(text) {
@@ -513,18 +637,19 @@
       function updateUI() {
         const u = state.user;
         const b = state.boss;
-        const stage = EVO_STAGES[prog.evoIndex] || EVO_STAGES[0];
+        const uSpec = ROSTER_USER[prog.userId] || ROSTER_USER.vanguard;
+        const evo = EVO_STAGES[prog.evoIndex] || EVO_STAGES[0];
         const uHpPct = Math.max(0, (u.hp / u.maxHp) * 100);
         const uStPct = Math.max(0, (u.stamina / u.maxStamina) * 100);
         const bHpPct = Math.max(0, (b.hp / b.maxHp) * 100);
         const bStPct = Math.max(0, (b.stamina / b.maxStamina) * 100);
 
-        document.getElementById('user-card-title').textContent = 'YOU — ' + stage.name.toUpperCase();
-        document.getElementById('stage-user-tag').textContent = stage.name.toUpperCase();
-        document.getElementById('evo-stage-badge').textContent = 'Stage ' + (prog.evoIndex + 1) + ': ' + stage.name;
+        document.getElementById('user-card-title').textContent = 'YOU — ' + uSpec.name.toUpperCase();
+        document.getElementById('stage-user-tag').textContent = uSpec.name.toUpperCase();
+        document.getElementById('evo-stage-badge').textContent = evo.label;
         document.getElementById('gp-txt').textContent = 'Glory Points (GP): ' + prog.gp;
         document.getElementById('bonus-txt').textContent =
-          'Power +' + prog.powerBonus + ' | Grit +' + prog.gritBonus + ' | Evo ' + stage.dmgMult.toFixed(2) + 'x';
+          'Power +' + prog.powerBonus + ' | Grit +' + prog.gritBonus + ' | Evo ' + evo.dmgMult.toFixed(2) + 'x';
 
         document.getElementById('btn-enh-power').disabled = prog.gp < 25;
         document.getElementById('btn-enh-grit').disabled = prog.gp < 25;
@@ -568,22 +693,20 @@
         const fnBtn = document.getElementById('act-finisher');
         fnBtn.disabled = lock || u.finisher < 100;
         fnBtn.textContent = matchOver
-          ? 'MATCH FINISHED — HIT REMATCH'
+          ? 'MATCH FINISHED — HIT START / REMATCH'
           : u.finisher >= 100
           ? 'SIGNATURE FINISHER READY! UNLEASH!'
           : 'SIGNATURE FINISHER (' + Math.min(100, Math.round(u.finisher)) + '% / 100%)';
 
         document.getElementById('user-xp-txt').textContent = 'XP: ' + prog.xp + ' | Level: ' + prog.level;
-        document.getElementById('edge-info').textContent = godMode
-          ? 'Boss Tier: Mythic (Almost Impossible)'
-          : creatorEdge
-          ? 'Boss Tier: +15% Creator Edge'
-          : 'Boss Tier: Standard';
+        document.getElementById('edge-info').textContent =
+          (creatorEdge ? '+15% Creator' : 'Base') + (godMode ? ' + Mythic Overdrive' : '');
       }
 
       function initMatch() {
         if (bossTimer) clearTimeout(bossTimer);
-        const mult = getMultiplier();
+        const bSpec = ROSTER_BOSS[prog.bossId] || ROSTER_BOSS.valkyrie;
+        const mult = getBossMultiplier();
         const stats = getUserMaxStats();
 
         state.user = {
@@ -596,10 +719,10 @@
         };
 
         state.boss = {
-          hp: Math.round(100 * mult),
-          maxHp: Math.round(100 * mult),
-          stamina: Math.round(100 * mult),
-          maxStamina: Math.round(100 * mult),
+          hp: Math.round(bSpec.hp * mult),
+          maxHp: Math.round(bSpec.hp * mult),
+          stamina: Math.round(bSpec.stamina * mult),
+          maxStamina: Math.round(bSpec.stamina * mult),
           finisher: 0,
           bracing: false
         };
@@ -617,23 +740,18 @@
           userRig.rightArm.rotation.z = 0;
           bossRig.leftArm.rotation.z = 0;
           bossRig.rightArm.rotation.z = 0;
-          applyEvoVisual();
+          applyWrestlerAppearance();
         }
 
-        const bossTitle = godMode
-          ? 'UNDYING REIGN (MYTHIC)'
-          : creatorEdge
-          ? 'CRIMSON VALKYRIE (+15%)'
-          : 'CRIMSON VALKYRIE';
-        document.getElementById('boss-name').textContent = bossTitle;
-        document.getElementById('stage-boss-tag').textContent = godMode ? 'MYTHIC BOSS' : 'CRIMSON VALKYRIE';
+        const tagSuffix = godMode ? ' [MYTHIC]' : creatorEdge ? ' [+15%]' : '';
+        document.getElementById('boss-name').textContent = bSpec.name.toUpperCase() + tagSuffix;
+        document.getElementById('stage-boss-tag').textContent = bSpec.name.toUpperCase();
         document.getElementById('match-state-txt').textContent = 'Match Active';
         document.getElementById('turn-indicator').textContent = 'Your Turn';
 
         setCommentary(
-          godMode
-            ? 'MYTHIC BOSS ENTERED! Enhance & Evolve your fighter to survive this storm!'
-            : 'Spotlights blaze over the barb wires! Fight, earn GP, and evolve!'
+          bSpec.name + ' steps into the barb-wired ring! ' +
+          (godMode ? 'Mythic pressure is intense—watch every move!' : 'Trade blows and build your Finisher!')
         );
         updateUI();
       }
@@ -645,7 +763,7 @@
           target.bracing = false;
         }
         if (target === state.boss && godMode && !isFinisher) {
-          dmg = Math.max(1, Math.round(dmg * 0.25));
+          dmg = Math.max(1, Math.round(dmg * 0.35));
         }
         target.hp = Math.max(0, target.hp - dmg);
         target.finisher = Math.min(100, target.finisher + (isFinisher ? 0 : 18));
@@ -653,6 +771,7 @@
       }
 
       function checkEnd() {
+        const bSpec = ROSTER_BOSS[prog.bossId] || ROSTER_BOSS.valkyrie;
         if (state.boss.hp <= 0) {
           matchOver = true;
           busy = false;
@@ -679,10 +798,7 @@
           document.getElementById('victory-banner').classList.add('show');
           document.getElementById('match-state-txt').textContent = 'VICTORY!';
           document.getElementById('turn-indicator').textContent = 'Finished';
-          setCommentary(
-            'KNOCKOUT VICTORY! You earned +' + gainXP + ' XP and +' + gainGP + ' Glory Points!' +
-            (leveled ? ' LEVEL UP! Your wrestler grows stronger!' : '')
-          );
+          setCommentary(bSpec.name + ' goes down! You earned +' + gainXP + ' XP and +' + gainGP + ' GP!');
           updateUI();
           return true;
         }
@@ -703,11 +819,11 @@
             bossRig.rightArm.rotation.z = -2.6;
           }
           document.getElementById('victory-title').textContent = 'DEFEATED ON THE CANVAS (+8 GP)';
-          document.getElementById('victory-sub').textContent = 'Use GP to Enhance or Evolve, then Rematch!';
+          document.getElementById('victory-sub').textContent = bSpec.name + ' stands tall—Enhance, Evolve, and Rematch!';
           document.getElementById('victory-banner').classList.add('show');
           document.getElementById('match-state-txt').textContent = 'DEFEATED';
           document.getElementById('turn-indicator').textContent = 'Finished';
-          setCommentary('Knocked down in pain, yet +15 XP & +8 GP salvaged! Enhance or Evolve and strike back!');
+          setCommentary(bSpec.name + ' finishes you on the mat! Salvaged +15 XP & +8 GP.');
           updateUI();
           return true;
         }
@@ -722,11 +838,12 @@
         bossTimer = setTimeout(function () {
           if (matchOver) return;
           const b = state.boss;
-          const mult = getMultiplier();
+          const bSpec = ROSTER_BOSS[prog.bossId] || ROSTER_BOSS.valkyrie;
+          const mult = getBossMultiplier();
 
           if (b.stamina < 15 && b.finisher < 100) {
             b.stamina = Math.min(b.maxStamina, b.stamina + 26);
-            setCommentary('Boss leans on the barb wires, breathing heavy and recovering stamina.');
+            setCommentary(bSpec.name + ' catches breath by the barb wires and regains stamina.');
             busy = false;
             document.getElementById('turn-indicator').textContent = 'Your Turn';
             updateUI();
@@ -735,13 +852,14 @@
 
           const isFin = b.finisher >= 100;
           const isGrapple = !isFin && b.stamina >= 22 && Math.random() < 0.45;
-          const base = isFin ? 38 : isGrapple ? 23 : 16;
+          const moveCode = isFin ? 'finisher' : isGrapple ? 'grapple' : 'strike';
+          const base = isFin ? 36 : isGrapple ? 22 : 16;
           const cost = isFin ? 0 : isGrapple ? 22 : 15;
 
           if (isFin) b.finisher = 0;
           b.stamina = Math.max(0, b.stamina - cost);
 
-          lunge3D(bossRig, -1);
+          animateMove3D(bossRig, -1, moveCode);
           triggerPainEffect(userRig, 1, isFin || isGrapple);
 
           const dealt = applyDmg(state.user, Math.round(base * mult), isFin);
@@ -749,10 +867,10 @@
 
           setCommentary(
             isFin
-              ? 'DEVASTATING BOSS FINISHER! ' + dealt + ' brutal damage hits you hard!'
+              ? bSpec.name + ' unleashes a FINISHER for ' + dealt + ' brutal damage!'
               : isGrapple
-              ? 'Boss locks a vicious grapple for ' + dealt + ' damage!'
-              : 'Sharp strike from Boss connects for ' + dealt + ' damage!'
+              ? bSpec.name + ' locks a heavy grapple for ' + dealt + ' damage!'
+              : bSpec.name + ' connects a hard strike for ' + dealt + ' damage!'
           );
 
           if (!checkEnd()) {
@@ -767,13 +885,14 @@
         if (matchOver || busy) return;
         busy = true;
         const u = state.user;
+        const uSpec = ROSTER_USER[prog.userId] || ROSTER_USER.vanguard;
         u.bracing = false;
 
         if (type === 'counter') {
           u.bracing = true;
           u.stamina = Math.min(u.maxStamina, u.stamina + 14);
           u.finisher = Math.min(100, u.finisher + 14);
-          setCommentary('You brace your guard, steady your breathing, and recover +14 Stamina.');
+          setCommentary(uSpec.name + ' braces guard and recovers +14 Stamina.');
           updateUI();
           bossTurn();
           return;
@@ -781,21 +900,21 @@
 
         const isFin = type === 'finisher';
         const cost = isFin ? 0 : type === 'grapple' ? 24 : 16;
-        const rawBase = isFin ? 42 : type === 'grapple' ? 25 : 18;
+        const rawBase = isFin ? 40 : type === 'grapple' ? 24 : 18;
 
         if (isFin) u.finisher = 0;
         u.stamina = Math.max(0, u.stamina - cost);
 
-        lunge3D(userRig, 1);
+        animateMove3D(userRig, 1, type);
         triggerPainEffect(bossRig, -1, isFin || type === 'grapple');
 
         const dealt = applyDmg(state.boss, getUserAttackPower(rawBase), isFin);
         setCommentary(
           isFin
-            ? 'GLORY FINISHER! Devastating slam deals ' + dealt + ' massive damage!'
+            ? uSpec.name + ' hits a SIGNATURE FINISHER for ' + dealt + ' damage!'
             : type === 'grapple'
-            ? 'Brutal grapple twists the rival for ' + dealt + ' damage!'
-            : 'Heavy strike lands clean for ' + dealt + ' damage!'
+            ? uSpec.name + ' executes a brutal grapple for ' + dealt + ' damage!'
+            : uSpec.name + ' lands a heavy strike for ' + dealt + ' damage!'
         );
 
         if (!checkEnd()) {
@@ -803,12 +922,24 @@
         }
       }
 
+      document.getElementById('select-user').addEventListener('change', (e) => {
+        prog.userId = e.target.value;
+        saveProgress();
+        initMatch();
+      });
+
+      document.getElementById('select-boss').addEventListener('change', (e) => {
+        prog.bossId = e.target.value;
+        saveProgress();
+        initMatch();
+      });
+
       document.getElementById('btn-enh-power').addEventListener('click', () => {
         if (prog.gp < 25) return;
         prog.gp -= 25;
         prog.powerBonus += 1;
         saveProgress();
-        setCommentary('Power Enhanced! Strikes, grapples, and finishers hit harder (+1 Power).');
+        setCommentary('Power Enhanced! All strikes, grapples, and finishers hit harder.');
         updateUI();
       });
 
@@ -824,7 +955,7 @@
           state.user.hp = Math.min(state.user.maxHp, state.user.hp + 10);
           state.user.stamina = Math.min(state.user.maxStamina, state.user.stamina + 8);
         }
-        setCommentary('Grit Enhanced! Max Health & Stamina reinforced (+1 Grit).');
+        setCommentary('Grit Enhanced! Max Health & Stamina reinforced.');
         updateUI();
       });
 
@@ -833,9 +964,8 @@
         prog.gp -= 60;
         prog.evoIndex += 1;
         saveProgress();
-        applyEvoVisual();
-        const nextStage = EVO_STAGES[prog.evoIndex];
-        setCommentary('EVOLUTION COMPLETE! You transformed into ' + nextStage.name + ' (' + nextStage.dmgMult.toFixed(2) + 'x damage)!');
+        applyWrestlerAppearance();
+        setCommentary('EVOLUTION COMPLETE! ' + EVO_STAGES[prog.evoIndex].label + ' unlocked!');
         updateUI();
       });
 
@@ -861,6 +991,8 @@
       document.getElementById('btn-reset').addEventListener('click', initMatch);
 
       loadSave();
+      document.getElementById('select-user').value = prog.userId;
+      document.getElementById('select-boss').value = prog.bossId;
       init3D();
       initMatch();
     })();
