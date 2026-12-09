@@ -486,4 +486,384 @@
 
       function triggerPainEffect(rig, dir, heavy) {
         document.body.classList.add('blood-flash');
-        setTimeout(() => document.body.classList.remove
+        setTimeout(() => document.body.classList.remove('blood-flash'), 160);
+        if (!has3D || !rig) return;
+        shakeTime = heavy ? 0.35 : 0.18;
+        rig.body.rotation.z = dir * 0.28;
+        setTimeout(() => {
+          if (!matchOver) rig.body.rotation.z = 0;
+        }, 260);
+      }
+
+      function lunge3D(rig, dir) {
+        if (!has3D || !rig) return;
+        const baseX = dir > 0 ? -1.3 : 1.3;
+        rig.root.position.x = baseX + dir * 0.95;
+        rig.rightArm.rotation.z = dir * 1.2;
+        setTimeout(() => {
+          rig.root.position.x = baseX;
+          rig.rightArm.rotation.z = 0;
+        }, 240);
+      }
+
+      function setCommentary(text) {
+        document.getElementById('commentary-text').textContent = text;
+      }
+
+      function updateUI() {
+        const u = state.user;
+        const b = state.boss;
+        const stage = EVO_STAGES[prog.evoIndex] || EVO_STAGES[0];
+        const uHpPct = Math.max(0, (u.hp / u.maxHp) * 100);
+        const uStPct = Math.max(0, (u.stamina / u.maxStamina) * 100);
+        const bHpPct = Math.max(0, (b.hp / b.maxHp) * 100);
+        const bStPct = Math.max(0, (b.stamina / b.maxStamina) * 100);
+
+        document.getElementById('user-card-title').textContent = 'YOU — ' + stage.name.toUpperCase();
+        document.getElementById('stage-user-tag').textContent = stage.name.toUpperCase();
+        document.getElementById('evo-stage-badge').textContent = 'Stage ' + (prog.evoIndex + 1) + ': ' + stage.name;
+        document.getElementById('gp-txt').textContent = 'Glory Points (GP): ' + prog.gp;
+        document.getElementById('bonus-txt').textContent =
+          'Power +' + prog.powerBonus + ' | Grit +' + prog.gritBonus + ' | Evo ' + stage.dmgMult.toFixed(2) + 'x';
+
+        document.getElementById('btn-enh-power').disabled = prog.gp < 25;
+        document.getElementById('btn-enh-grit').disabled = prog.gp < 25;
+        const evoBtn = document.getElementById('btn-evolve');
+        if (prog.evoIndex >= EVO_STAGES.length - 1) {
+          evoBtn.disabled = true;
+          evoBtn.textContent = 'MAX EVOLUTION REACHED';
+        } else {
+          evoBtn.disabled = prog.gp < 60;
+          evoBtn.textContent = 'Evolve Wrestler (-60 GP)';
+        }
+
+        document.getElementById('user-hp-txt').textContent = Math.max(0, Math.round(u.hp)) + ' / ' + u.maxHp;
+        document.getElementById('user-st-txt').textContent = Math.max(0, Math.round(u.stamina)) + ' / ' + u.maxStamina;
+        document.getElementById('user-fn-txt').textContent = Math.min(100, Math.round(u.finisher)) + '%';
+        document.getElementById('user-hp-bar').style.width = uHpPct + '%';
+        document.getElementById('user-st-bar').style.width = uStPct + '%';
+        document.getElementById('user-fn-bar').style.width = Math.min(100, u.finisher) + '%';
+        setWoundBadge('user-wound', uHpPct / 100);
+
+        document.getElementById('boss-hp-txt').textContent = Math.max(0, Math.round(b.hp)) + ' / ' + b.maxHp;
+        document.getElementById('boss-st-txt').textContent = Math.max(0, Math.round(b.stamina)) + ' / ' + b.maxStamina;
+        document.getElementById('boss-fn-txt').textContent = Math.min(100, Math.round(b.finisher)) + '%';
+        document.getElementById('boss-hp-bar').style.width = bHpPct + '%';
+        document.getElementById('boss-st-bar').style.width = bStPct + '%';
+        document.getElementById('boss-fn-bar').style.width = Math.min(100, b.finisher) + '%';
+        setWoundBadge('boss-wound', bHpPct / 100);
+
+        if (has3D) {
+          userRig.faceCut.visible = uHpPct < 70;
+          userRig.chestBlood.visible = uHpPct < 40;
+          bossRig.faceCut.visible = bHpPct < 70;
+          bossRig.chestBlood.visible = bHpPct < 40;
+        }
+
+        const lock = matchOver || busy;
+        document.getElementById('act-strike').disabled = lock || u.stamina < 16;
+        document.getElementById('act-grapple').disabled = lock || u.stamina < 24;
+        document.getElementById('act-counter').disabled = lock;
+
+        const fnBtn = document.getElementById('act-finisher');
+        fnBtn.disabled = lock || u.finisher < 100;
+        fnBtn.textContent = matchOver
+          ? 'MATCH FINISHED — HIT REMATCH'
+          : u.finisher >= 100
+          ? 'SIGNATURE FINISHER READY! UNLEASH!'
+          : 'SIGNATURE FINISHER (' + Math.min(100, Math.round(u.finisher)) + '% / 100%)';
+
+        document.getElementById('user-xp-txt').textContent = 'XP: ' + prog.xp + ' | Level: ' + prog.level;
+        document.getElementById('edge-info').textContent = godMode
+          ? 'Boss Tier: Mythic (Almost Impossible)'
+          : creatorEdge
+          ? 'Boss Tier: +15% Creator Edge'
+          : 'Boss Tier: Standard';
+      }
+
+      function initMatch() {
+        if (bossTimer) clearTimeout(bossTimer);
+        const mult = getMultiplier();
+        const stats = getUserMaxStats();
+
+        state.user = {
+          hp: stats.maxHp,
+          maxHp: stats.maxHp,
+          stamina: stats.maxStamina,
+          maxStamina: stats.maxStamina,
+          finisher: 0,
+          bracing: false
+        };
+
+        state.boss = {
+          hp: Math.round(100 * mult),
+          maxHp: Math.round(100 * mult),
+          stamina: Math.round(100 * mult),
+          maxStamina: Math.round(100 * mult),
+          finisher: 0,
+          bracing: false
+        };
+
+        matchOver = false;
+        busy = false;
+        document.getElementById('victory-banner').classList.remove('show');
+
+        if (has3D) {
+          userRig.root.position.set(-1.3, 0.45, 0);
+          bossRig.root.position.set(1.3, 0.45, 0);
+          userRig.body.rotation.set(0, 0, 0);
+          bossRig.body.rotation.set(0, 0, 0);
+          userRig.leftArm.rotation.z = 0;
+          userRig.rightArm.rotation.z = 0;
+          bossRig.leftArm.rotation.z = 0;
+          bossRig.rightArm.rotation.z = 0;
+          applyEvoVisual();
+        }
+
+        const bossTitle = godMode
+          ? 'UNDYING REIGN (MYTHIC)'
+          : creatorEdge
+          ? 'CRIMSON VALKYRIE (+15%)'
+          : 'CRIMSON VALKYRIE';
+        document.getElementById('boss-name').textContent = bossTitle;
+        document.getElementById('stage-boss-tag').textContent = godMode ? 'MYTHIC BOSS' : 'CRIMSON VALKYRIE';
+        document.getElementById('match-state-txt').textContent = 'Match Active';
+        document.getElementById('turn-indicator').textContent = 'Your Turn';
+
+        setCommentary(
+          godMode
+            ? 'MYTHIC BOSS ENTERED! Enhance & Evolve your fighter to survive this storm!'
+            : 'Spotlights blaze over the barb wires! Fight, earn GP, and evolve!'
+        );
+        updateUI();
+      }
+
+      function applyDmg(target, raw, isFinisher) {
+        let dmg = raw;
+        if (target.bracing) {
+          dmg = Math.round(dmg * 0.35);
+          target.bracing = false;
+        }
+        if (target === state.boss && godMode && !isFinisher) {
+          dmg = Math.max(1, Math.round(dmg * 0.25));
+        }
+        target.hp = Math.max(0, target.hp - dmg);
+        target.finisher = Math.min(100, target.finisher + (isFinisher ? 0 : 18));
+        return dmg;
+      }
+
+      function checkEnd() {
+        if (state.boss.hp <= 0) {
+          matchOver = true;
+          busy = false;
+          const gainXP = godMode ? 120 : creatorEdge ? 55 : 35;
+          const gainGP = godMode ? 45 : creatorEdge ? 25 : 15;
+          prog.xp += gainXP;
+          prog.gp += gainGP;
+
+          let leveled = false;
+          while (prog.xp >= prog.level * 100) {
+            prog.xp -= prog.level * 100;
+            prog.level += 1;
+            leveled = true;
+          }
+          saveProgress();
+
+          if (has3D) {
+            bossRig.body.rotation.z = -1.45;
+            userRig.leftArm.rotation.z = 2.6;
+            userRig.rightArm.rotation.z = 2.6;
+          }
+          document.getElementById('victory-title').textContent = 'GLORY ACHIEVED! (+' + gainGP + ' GP)';
+          document.getElementById('victory-sub').textContent = '+' + gainXP + ' XP earned' + (leveled ? ' • LEVEL UP!' : '!');
+          document.getElementById('victory-banner').classList.add('show');
+          document.getElementById('match-state-txt').textContent = 'VICTORY!';
+          document.getElementById('turn-indicator').textContent = 'Finished';
+          setCommentary(
+            'KNOCKOUT VICTORY! You earned +' + gainXP + ' XP and +' + gainGP + ' Glory Points!' +
+            (leveled ? ' LEVEL UP! Your wrestler grows stronger!' : '')
+          );
+          updateUI();
+          return true;
+        }
+        if (state.user.hp <= 0) {
+          matchOver = true;
+          busy = false;
+          prog.xp += 15;
+          prog.gp += 8;
+          while (prog.xp >= prog.level * 100) {
+            prog.xp -= prog.level * 100;
+            prog.level += 1;
+          }
+          saveProgress();
+
+          if (has3D) {
+            userRig.body.rotation.z = 1.45;
+            bossRig.leftArm.rotation.z = -2.6;
+            bossRig.rightArm.rotation.z = -2.6;
+          }
+          document.getElementById('victory-title').textContent = 'DEFEATED ON THE CANVAS (+8 GP)';
+          document.getElementById('victory-sub').textContent = 'Use GP to Enhance or Evolve, then Rematch!';
+          document.getElementById('victory-banner').classList.add('show');
+          document.getElementById('match-state-txt').textContent = 'DEFEATED';
+          document.getElementById('turn-indicator').textContent = 'Finished';
+          setCommentary('Knocked down in pain, yet +15 XP & +8 GP salvaged! Enhance or Evolve and strike back!');
+          updateUI();
+          return true;
+        }
+        return false;
+      }
+
+      function bossTurn() {
+        if (matchOver) return;
+        document.getElementById('turn-indicator').textContent = 'Boss Turn';
+        updateUI();
+
+        bossTimer = setTimeout(function () {
+          if (matchOver) return;
+          const b = state.boss;
+          const mult = getMultiplier();
+
+          if (b.stamina < 15 && b.finisher < 100) {
+            b.stamina = Math.min(b.maxStamina, b.stamina + 26);
+            setCommentary('Boss leans on the barb wires, breathing heavy and recovering stamina.');
+            busy = false;
+            document.getElementById('turn-indicator').textContent = 'Your Turn';
+            updateUI();
+            return;
+          }
+
+          const isFin = b.finisher >= 100;
+          const isGrapple = !isFin && b.stamina >= 22 && Math.random() < 0.45;
+          const base = isFin ? 38 : isGrapple ? 23 : 16;
+          const cost = isFin ? 0 : isGrapple ? 22 : 15;
+
+          if (isFin) b.finisher = 0;
+          b.stamina = Math.max(0, b.stamina - cost);
+
+          lunge3D(bossRig, -1);
+          triggerPainEffect(userRig, 1, isFin || isGrapple);
+
+          const dealt = applyDmg(state.user, Math.round(base * mult), isFin);
+          state.user.finisher = Math.min(100, state.user.finisher + 20);
+
+          setCommentary(
+            isFin
+              ? 'DEVASTATING BOSS FINISHER! ' + dealt + ' brutal damage hits you hard!'
+              : isGrapple
+              ? 'Boss locks a vicious grapple for ' + dealt + ' damage!'
+              : 'Sharp strike from Boss connects for ' + dealt + ' damage!'
+          );
+
+          if (!checkEnd()) {
+            busy = false;
+            document.getElementById('turn-indicator').textContent = 'Your Turn';
+            updateUI();
+          }
+        }, 600);
+      }
+
+      function playerMove(type) {
+        if (matchOver || busy) return;
+        busy = true;
+        const u = state.user;
+        u.bracing = false;
+
+        if (type === 'counter') {
+          u.bracing = true;
+          u.stamina = Math.min(u.maxStamina, u.stamina + 14);
+          u.finisher = Math.min(100, u.finisher + 14);
+          setCommentary('You brace your guard, steady your breathing, and recover +14 Stamina.');
+          updateUI();
+          bossTurn();
+          return;
+        }
+
+        const isFin = type === 'finisher';
+        const cost = isFin ? 0 : type === 'grapple' ? 24 : 16;
+        const rawBase = isFin ? 42 : type === 'grapple' ? 25 : 18;
+
+        if (isFin) u.finisher = 0;
+        u.stamina = Math.max(0, u.stamina - cost);
+
+        lunge3D(userRig, 1);
+        triggerPainEffect(bossRig, -1, isFin || type === 'grapple');
+
+        const dealt = applyDmg(state.boss, getUserAttackPower(rawBase), isFin);
+        setCommentary(
+          isFin
+            ? 'GLORY FINISHER! Devastating slam deals ' + dealt + ' massive damage!'
+            : type === 'grapple'
+            ? 'Brutal grapple twists the rival for ' + dealt + ' damage!'
+            : 'Heavy strike lands clean for ' + dealt + ' damage!'
+        );
+
+        if (!checkEnd()) {
+          bossTurn();
+        }
+      }
+
+      document.getElementById('btn-enh-power').addEventListener('click', () => {
+        if (prog.gp < 25) return;
+        prog.gp -= 25;
+        prog.powerBonus += 1;
+        saveProgress();
+        setCommentary('Power Enhanced! Strikes, grapples, and finishers hit harder (+1 Power).');
+        updateUI();
+      });
+
+      document.getElementById('btn-enh-grit').addEventListener('click', () => {
+        if (prog.gp < 25) return;
+        prog.gp -= 25;
+        prog.gritBonus += 1;
+        saveProgress();
+        if (!matchOver) {
+          const stats = getUserMaxStats();
+          state.user.maxHp = stats.maxHp;
+          state.user.maxStamina = stats.maxStamina;
+          state.user.hp = Math.min(state.user.maxHp, state.user.hp + 10);
+          state.user.stamina = Math.min(state.user.maxStamina, state.user.stamina + 8);
+        }
+        setCommentary('Grit Enhanced! Max Health & Stamina reinforced (+1 Grit).');
+        updateUI();
+      });
+
+      document.getElementById('btn-evolve').addEventListener('click', () => {
+        if (prog.gp < 60 || prog.evoIndex >= EVO_STAGES.length - 1) return;
+        prog.gp -= 60;
+        prog.evoIndex += 1;
+        saveProgress();
+        applyEvoVisual();
+        const nextStage = EVO_STAGES[prog.evoIndex];
+        setCommentary('EVOLUTION COMPLETE! You transformed into ' + nextStage.name + ' (' + nextStage.dmgMult.toFixed(2) + 'x damage)!');
+        updateUI();
+      });
+
+      document.getElementById('act-strike').addEventListener('click', () => playerMove('strike'));
+      document.getElementById('act-grapple').addEventListener('click', () => playerMove('grapple'));
+      document.getElementById('act-counter').addEventListener('click', () => playerMove('counter'));
+      document.getElementById('act-finisher').addEventListener('click', () => playerMove('finisher'));
+
+      document.getElementById('btn-boss-tier').addEventListener('click', (e) => {
+        creatorEdge = !creatorEdge;
+        e.target.classList.toggle('active-mode', creatorEdge);
+        e.target.textContent = creatorEdge ? 'Creator Boss: +15% Edge' : 'Creator Boss: Equal Stats';
+        initMatch();
+      });
+
+      document.getElementById('btn-god-mode').addEventListener('click', (e) => {
+        godMode = !godMode;
+        e.target.classList.toggle('active-mode', godMode);
+        e.target.textContent = godMode ? 'Almost-Impossible Boss: ON' : 'Almost-Impossible Boss: OFF';
+        initMatch();
+      });
+
+      document.getElementById('btn-reset').addEventListener('click', initMatch);
+
+      loadSave();
+      init3D();
+      initMatch();
+    })();
+  </script>
+</body>
+</html>
