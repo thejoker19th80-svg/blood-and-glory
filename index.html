@@ -7,267 +7,268 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
-    body { background: #090a0f; color: #f5f5f7; min-height: 100vh; padding: 10px; transition: background 0.14s; }
-    body.blood-flash { background: #2d0707; }
+    body { background: #08090e; color: #f5f5f7; min-height: 100vh; padding: 8px; transition: background 0.14s; }
+    body.blood-flash { background: #2c0707; }
 
+    .wrap { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
+
+    /* Compact Top Arena + Action View */
+    .battle-top { display: grid; grid-template-columns: 1.25fr 1fr; gap: 8px; align-items: stretch; }
     #arena-stage {
       width: 100%;
-      height: 265px;
-      border-radius: 12px;
+      height: 215px;
+      border-radius: 10px;
       overflow: hidden;
-      border: 1px solid rgba(239, 68, 68, 0.4);
-      background: radial-gradient(circle at 50% 25%, #2b1115 0%, #090a0f 82%);
+      border: 1px solid rgba(239, 68, 68, 0.42);
+      background: radial-gradient(circle at 50% 25%, #2b1115 0%, #08090e 82%);
       position: relative;
-      margin-bottom: 10px;
     }
-    #arena-overlay-tag {
-      position: absolute;
-      top: 8px;
-      left: 10px;
-      right: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-      font-size: 10px;
-      font-weight: bold;
-      color: #fca5a5;
-      pointer-events: none;
-      text-shadow: 0 1px 4px #000;
-      z-index: 2;
+    .stage-hud-top {
+      position: absolute; top: 6px; left: 8px; right: 8px;
+      display: flex; justify-content: space-between; gap: 6px;
+      font-size: 10px; font-weight: bold; z-index: 2; pointer-events: none;
     }
-    #arena-overlay-tag span {
-      background: rgba(9, 10, 15, 0.84);
-      padding: 3px 6px;
-      border-radius: 6px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+    .stage-pill {
+      background: rgba(8, 9, 14, 0.82); color: #fca5a5;
+      padding: 2px 6px; border-radius: 5px; border: 1px solid rgba(255,255,255,0.14);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    #live-ticker {
-      position: absolute;
-      bottom: 8px;
-      left: 10px;
-      right: 10px;
-      display: flex;
-      justify-content: space-between;
-      font-size: 10px;
-      font-weight: bold;
-      color: #fde047;
-      pointer-events: none;
-      text-shadow: 0 1px 4px #000;
-      z-index: 2;
+    .stage-hud-bot {
+      position: absolute; bottom: 6px; left: 8px; right: 8px;
+      display: flex; justify-content: space-between; gap: 6px;
+      font-size: 10px; font-weight: bold; color: #fde047; z-index: 2; pointer-events: none;
+      text-shadow: 0 1px 3px #000;
     }
+    #reaction-pop {
+      position: absolute; top: 30px; left: 50%; transform: translateX(-50%);
+      background: rgba(153, 27, 27, 0.9); color: #fff; font-size: 11px; font-weight: 900;
+      padding: 3px 9px; border-radius: 999px; letter-spacing: 0.6px;
+      opacity: 0; transition: opacity 0.18s; z-index: 3; pointer-events: none; white-space: nowrap;
+    }
+    #reaction-pop.show { opacity: 1; }
+
     #victory-banner {
-      position: absolute;
-      inset: 0;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      flex-direction: column;
-      background: rgba(0, 0, 0, 0.46);
-      z-index: 3;
-      pointer-events: none;
-      text-align: center;
-      padding: 12px;
+      position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+      flex-direction: column; background: rgba(0, 0, 0, 0.52); z-index: 4; pointer-events: none; text-align: center; padding: 10px;
     }
     #victory-banner.show { display: flex; }
-    #victory-title {
-      font-size: 20px;
-      font-weight: 900;
-      letter-spacing: 1px;
-      color: #facc15;
-      text-shadow: 0 2px 10px rgba(0,0,0,0.9);
+    #victory-title { font-size: 17px; font-weight: 900; color: #facc15; text-shadow: 0 2px 8px #000; }
+    #victory-sub { font-size: 11px; color: #f8fafc; margin-top: 3px; }
+
+    .action-panel {
+      background: #121520; border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 10px; padding: 8px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
     }
-    #victory-sub { font-size: 12px; color: #f8fafc; margin-top: 4px; }
-
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
-    .card {
-      background: #131622;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 10px;
-      padding: 10px;
-      margin-bottom: 10px;
-    }
-    .grid-2 .card { margin-bottom: 0; }
-    .f-header { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; font-weight: bold; margin-bottom: 6px; }
-    .badge { font-size: 10px; padding: 2px 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); white-space: nowrap; }
-    .badge.bleeding { background: rgba(220, 38, 38, 0.35); color: #fca5a5; }
-    .badge.critical { background: #991b1b; color: #fff; }
-    .badge.evo { background: rgba(250, 204, 21, 0.2); color: #fde047; }
-
-    .roster-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-    .roster-box { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #cbd5e1; }
-    select {
-      background: #0d1019;
-      color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 8px;
-      padding: 8px;
-      font-size: 12px;
-      font-weight: bold;
-    }
-
-    .bar-label { font-size: 11px; color: #cbd5e1; display: flex; justify-content: space-between; margin-top: 4px; }
-    .bar { height: 7px; background: rgba(255, 255, 255, 0.1); border-radius: 999px; overflow: hidden; margin-top: 2px; }
-    .bar-fill.hp { height: 100%; background: linear-gradient(90deg, #b91c1c, #ef4444); transition: width 0.2s; }
-    .bar-fill.stamina { height: 100%; background: linear-gradient(90deg, #0284c7, #38bdf8); transition: width 0.2s; }
-    .bar-fill.finisher { height: 100%; background: linear-gradient(90deg, #d97706, #facc15); transition: width 0.2s; }
-
-    .controls-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: bold; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     button {
-      cursor: pointer;
-      touch-action: manipulation;
-      border: none;
-      border-radius: 8px;
-      padding: 10px 12px;
-      font-weight: bold;
-      font-size: 12px;
-      color: #fff;
-      background: #27272a;
-      transition: opacity 0.15s, transform 0.08s;
+      cursor: pointer; touch-action: manipulation; border: none; border-radius: 7px;
+      padding: 8px 9px; font-weight: bold; font-size: 11px; color: #fff; background: #27272a;
+      transition: opacity 0.14s, transform 0.07s;
     }
     button:active:not(:disabled) { transform: scale(0.97); }
     button:disabled { opacity: 0.35 !important; cursor: not-allowed; filter: grayscale(60%); }
     button.active-mode { background: #b91c1c; }
 
-    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
     .btn-strike { background: #dc2626; }
     .btn-grapple { background: #9a3412; }
     .btn-counter { background: #1d4ed8; }
     .btn-finisher { background: #ca8a04; color: #111; grid-column: span 2; }
 
-    .evo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+    .live-box {
+      background: #0b0d14; border: 1px solid rgba(239, 68, 68, 0.25);
+      border-radius: 8px; padding: 7px 8px;
+    }
+    .live-tag { font-size: 10px; color: #f87171; font-weight: bold; }
+    #commentary-text { font-size: 12px; line-height: 1.35; color: #f8fafc; margin-top: 2px; min-height: 32px; }
+
+    /* Compact Fighters Health/Stamina Strip */
+    .fighters-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .card {
+      background: #121520; border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 10px; padding: 8px 10px;
+    }
+    .f-header { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 11px; font-weight: bold; margin-bottom: 4px; }
+    .badge { font-size: 9px; padding: 2px 6px; border-radius: 999px; background: rgba(255,255,255,0.12); white-space: nowrap; }
+    .badge.bleeding { background: rgba(220,38,38,0.35); color: #fca5a5; }
+    .badge.critical { background: #991b1b; color: #fff; }
+    .badge.evo { background: rgba(250,204,21,0.2); color: #fde047; }
+
+    .bars-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+    .mini-bar-wrap { font-size: 10px; color: #cbd5e1; }
+    .mini-bar-top { display: flex; justify-content: space-between; margin-bottom: 2px; }
+    .bar { height: 6px; background: rgba(255,255,255,0.1); border-radius: 999px; overflow: hidden; }
+    .bar-fill.hp { height: 100%; background: linear-gradient(90deg, #b91c1c, #ef4444); transition: width 0.2s; }
+    .bar-fill.stamina { height: 100%; background: linear-gradient(90deg, #0284c7, #38bdf8); transition: width 0.2s; }
+    .bar-fill.finisher { height: 100%; background: linear-gradient(90deg, #d97706, #facc15); transition: width 0.2s; }
+
+    /* Setup & Evolution Below Fold */
+    .setup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .roster-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+    .roster-box { display: flex; flex-direction: column; gap: 3px; font-size: 10px; color: #cbd5e1; }
+    select {
+      background: #0b0d14; color: #fff; border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 7px; padding: 6px; font-size: 11px; font-weight: bold;
+    }
+    .controls-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .evo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
     .btn-enh { background: #0f766e; }
     .btn-evolve { background: #7e22ce; }
-    .evo-stats { font-size: 11px; color: #cbd5e1; margin-top: 6px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
+    .evo-stats { font-size: 10px; color: #cbd5e1; margin-top: 4px; display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+    .status-line { font-size: 10px; color: #94a3b8; margin-top: 6px; display: flex; justify-content: space-between; }
 
-    .live-tag { font-size: 11px; color: #f87171; font-weight: bold; }
-    #commentary-text { font-size: 13px; line-height: 1.45; color: #f1f5f9; margin-top: 6px; min-height: 40px; }
-    .status-line { font-size: 11px; color: #94a3b8; margin-top: 8px; display: flex; justify-content: space-between; }
-
-    @media (max-width: 640px) {
-      .grid-2, .roster-row, .evo-grid { grid-template-columns: 1fr; }
+    @media (max-width: 720px) {
+      .battle-top, .fighters-strip, .setup-grid { grid-template-columns: 1fr; }
+      #arena-stage { height: 190px; }
+      .bars-row { grid-template-columns: 1fr; gap: 4px; }
+      .evo-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
-  <div id="arena-stage">
-    <div id="arena-overlay-tag">
-      <span id="stage-user-tag">YOU</span>
-      <span>BARB-WIRED RING</span>
-      <span id="stage-boss-tag">BOSS</span>
-    </div>
-    <div id="live-ticker">
-      <span id="live-clock">LIVE BOUT • 00:00</span>
-      <span id="live-heat">CROWD HEAT: 🔥</span>
-    </div>
-    <div id="victory-banner">
-      <div id="victory-title">VICTORY IN BLOOD & GLORY!</div>
-      <div id="victory-sub">The arena erupts as you stand tall over your fallen rival!</div>
-    </div>
-  </div>
-
-  <div class="card">
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-      <strong style="font-size:13px;">BLOOD & GLORY — Live Roster & Match</strong>
-      <span style="font-size:11px; color:#94a3b8;" id="match-state-txt">Match Active</span>
-    </div>
-    <div class="roster-row">
-      <div class="roster-box">
-        <label for="select-user">Your Wrestler</label>
-        <select id="select-user">
-          <option value="vanguard">Iron Vanguard (Balanced Striker)</option>
-          <option value="reaper">Barbwire Reaper (Heavy Power)</option>
-          <option value="viper">Crimson Viper (High Stamina)</option>
-        </select>
+  <div class="wrap">
+    <!-- Top Section: 3D Ring + Moves & Live Commentary (Visible Immediately) -->
+    <div class="battle-top">
+      <div id="arena-stage">
+        <div class="stage-hud-top">
+          <span class="stage-pill" id="stage-user-tag">YOU</span>
+          <span class="stage-pill">BARB-WIRED RING</span>
+          <span class="stage-pill" id="stage-boss-tag">BOSS</span>
+        </div>
+        <div id="reaction-pop">REVERSAL!</div>
+        <div class="stage-hud-bot">
+          <span id="live-clock">LIVE • 00:00</span>
+          <span id="live-heat">HEAT: 🔥</span>
+        </div>
+        <div id="victory-banner">
+          <div id="victory-title">VICTORY!</div>
+          <div id="victory-sub">Arena erupts!</div>
+        </div>
       </div>
-      <div class="roster-box">
-        <label for="select-boss">Opponent / Boss</label>
-        <select id="select-boss">
-          <option value="valkyrie">Crimson Valkyrie (Creator)</option>
-          <option value="titan">Razor Titan (Brawler)</option>
-          <option value="undying">Undying Reign (Mythic)</option>
-        </select>
+
+      <div class="action-panel">
+        <div>
+          <div class="panel-head">
+            <span>COMBAT MOVES</span>
+            <span style="color:#93c5fd;" id="turn-indicator">Your Move</span>
+          </div>
+          <div class="actions">
+            <button class="btn-strike" id="act-strike">Heavy Strike (-16 Stm)</button>
+            <button class="btn-grapple" id="act-grapple">Brutal Grapple (-24 Stm)</button>
+            <button class="btn-counter" id="act-counter">Brace & Counter (+14 Stm)</button>
+            <button class="btn-finisher" id="act-finisher" disabled>SIGNATURE FINISHER (0% / 100%)</button>
+          </div>
+        </div>
+
+        <div class="live-box">
+          <div class="live-tag">● LIVE AI RING COMMENTARY</div>
+          <div id="commentary-text">Bell rings! AI reads your rhythm—mix strikes, grapples & counters!</div>
+        </div>
       </div>
     </div>
-    <div class="controls-row">
-      <button id="btn-boss-tier" class="active-mode">Creator Boss: +15% Edge</button>
-      <button id="btn-god-mode">Almost-Impossible Boss: OFF</button>
-      <button id="btn-reset">Start / Rematch</button>
-    </div>
-  </div>
 
-  <div class="card">
-    <div class="f-header">
-      <span>WRESTLER EVOLUTION & ENHANCE (AUTO-SAVED)</span>
-      <span class="badge evo" id="evo-stage-badge">Stage 1: Raw</span>
-    </div>
-    <div class="evo-stats">
-      <span id="gp-txt">Glory Points (GP): 0</span>
-      <span id="bonus-txt">Power +0 | Grit +0 | Evo 1.00x</span>
-    </div>
-    <div class="evo-grid">
-      <button class="btn-enh" id="btn-enh-power">Enhance Power (-25 GP)</button>
-      <button class="btn-enh" id="btn-enh-grit">Enhance Grit (-25 GP)</button>
-      <button class="btn-evolve" id="btn-evolve">Evolve Wrestler (-60 GP)</button>
-    </div>
-  </div>
-
-  <div class="grid-2">
-    <div class="card">
-      <div class="f-header">
-        <span id="user-card-title">YOU — IRON VANGUARD</span>
-        <span class="badge" id="user-wound">Clean</span>
+    <!-- Compact Health / Stamina / Finisher Bars -->
+    <div class="fighters-strip">
+      <div class="card">
+        <div class="f-header">
+          <span id="user-card-title">YOU — IRON VANGUARD</span>
+          <span class="badge" id="user-wound">Clean</span>
+        </div>
+        <div class="bars-row">
+          <div class="mini-bar-wrap">
+            <div class="mini-bar-top"><span>HP</span><span id="user-hp-txt">105/105</span></div>
+            <div class="bar"><div class="bar-fill hp" id="user-hp-bar" style="width:100%"></div></div>
+          </div>
+          <div class="mini-bar-wrap">
+            <div class="mini-bar-top"><span>STM</span><span id="user-st-txt">105/105</span></div>
+            <div class="bar"><div class="bar-fill stamina" id="user-st-bar" style="width:100%"></div></div>
+          </div>
+          <div class="mini-bar-wrap">
+            <div class="mini-bar-top"><span>FIN</span><span id="user-fn-txt">0%</span></div>
+            <div class="bar"><div class="bar-fill finisher" id="user-fn-bar" style="width:0%"></div></div>
+          </div>
+        </div>
       </div>
-      <div class="bar-label"><span>Health</span><span id="user-hp-txt">105 / 105</span></div>
-      <div class="bar"><div class="bar-fill hp" id="user-hp-bar" style="width:100%"></div></div>
-      <div class="bar-label"><span>Stamina</span><span id="user-st-txt">105 / 105</span></div>
-      <div class="bar"><div class="bar-fill stamina" id="user-st-bar" style="width:100%"></div></div>
-      <div class="bar-label"><span>Finisher Meter</span><span id="user-fn-txt">0%</span></div>
-      <div class="bar"><div class="bar-fill finisher" id="user-fn-bar" style="width:0%"></div></div>
-    </div>
 
-    <div class="card" style="border-color: rgba(220,38,38,0.55);">
-      <div class="f-header">
-        <span id="boss-name">CRIMSON VALKYRIE</span>
-        <span class="badge" id="boss-wound">Clean</span>
+      <div class="card" style="border-color: rgba(220,38,38,0.55);">
+        <div class="f-header">
+          <span id="boss-name">CRIMSON VALKYRIE</span>
+          <span class="badge" id="boss-wound">Clean</span>
+        </div>
+        <div class="bars-row">
+          <div class="mini-bar-wrap">
+            <div class="mini-bar-top"><span>HP</span><span id="boss-hp-txt">121/121</span></div>
+            <div class="bar"><div class="bar-fill hp" id="boss-hp-bar" style="width:100%"></div></div>
+          </div>
+          <div class="mini-bar-wrap">
+            <div class="mini-bar-top"><span>STM</span><span id="boss-st-txt">121/121</span></div>
+            <div class="bar"><div class="bar-fill stamina" id="boss-st-bar" style="width:100%"></div></div>
+          </div>
+          <div class="mini-bar-wrap">
+            <div class="mini-bar-top"><span>FIN</span><span id="boss-fn-txt">0%</span></div>
+            <div class="bar"><div class="bar-fill finisher" id="boss-fn-bar" style="width:0%"></div></div>
+          </div>
+        </div>
       </div>
-      <div class="bar-label"><span>Health</span><span id="boss-hp-txt">121 / 121</span></div>
-      <div class="bar"><div class="bar-fill hp" id="boss-hp-bar" style="width:100%"></div></div>
-      <div class="bar-label"><span>Stamina</span><span id="boss-st-txt">121 / 121</span></div>
-      <div class="bar"><div class="bar-fill stamina" id="boss-st-bar" style="width:100%"></div></div>
-      <div class="bar-label"><span>Finisher Meter</span><span id="boss-fn-txt">0%</span></div>
-      <div class="bar"><div class="bar-fill finisher" id="boss-fn-bar" style="width:0%"></div></div>
     </div>
-  </div>
 
-  <div class="card">
-    <div style="display:flex; justify-content:space-between; align-items:center;">
-      <strong style="font-size:13px;">Combat Moves</strong>
-      <span style="font-size:11px; color:#cbd5e1;" id="turn-indicator">Your Turn</span>
-    </div>
-    <div class="actions">
-      <button class="btn-strike" id="act-strike">Heavy Strike (-16 Stamina)</button>
-      <button class="btn-grapple" id="act-grapple">Brutal Grapple (-24 Stamina)</button>
-      <button class="btn-counter" id="act-counter">Brace & Counter (+14 Stamina)</button>
-      <button class="btn-finisher" id="act-finisher" disabled>SIGNATURE FINISHER (0% / 100%)</button>
-    </div>
-  </div>
+    <!-- Roster + Boss Tiers + Evolution -->
+    <div class="setup-grid">
+      <div class="card">
+        <div class="f-header">
+          <span>LIVE ROSTER & BOSS TIER</span>
+          <span style="color:#94a3b8; font-size:10px;" id="match-state-txt">Live Bout</span>
+        </div>
+        <div class="roster-row">
+          <div class="roster-box">
+            <label for="select-user">Your Wrestler</label>
+            <select id="select-user">
+              <option value="vanguard">Iron Vanguard (Balanced)</option>
+              <option value="reaper">Barbwire Reaper (Power)</option>
+              <option value="viper">Crimson Viper (Stamina)</option>
+            </select>
+          </div>
+          <div class="roster-box">
+            <label for="select-boss">Rival / Boss</label>
+            <select id="select-boss">
+              <option value="valkyrie">Crimson Valkyrie</option>
+              <option value="titan">Razor Titan</option>
+              <option value="undying">Undying Reign</option>
+            </select>
+          </div>
+        </div>
+        <div class="controls-row">
+          <button id="btn-boss-tier" class="active-mode">Creator +15%</button>
+          <button id="btn-god-mode">Mythic Boss: OFF</button>
+          <button id="btn-reset">Rematch</button>
+        </div>
+      </div>
 
-  <div class="card">
-    <div class="live-tag">● LIVE AI RING COMMENTARY</div>
-    <div id="commentary-text">Barb wires hum under the spotlights. Pick your wrestler and step into the ring!</div>
-    <div class="status-line">
-      <span id="user-xp-txt">XP: 0 | Level: 1</span>
-      <span id="edge-info">Boss Tier: +15% Creator Edge</span>
+      <div class="card">
+        <div class="f-header">
+          <span>ENHANCE & EVOLVE (SAVED)</span>
+          <span class="badge evo" id="evo-stage-badge">Stage 1: Raw</span>
+        </div>
+        <div class="evo-stats">
+          <span id="gp-txt">GP: 0</span>
+          <span id="bonus-txt">Pwr +0 | Grit +0 | 1.00x</span>
+        </div>
+        <div class="evo-grid">
+          <button class="btn-enh" id="btn-enh-power">Power (-25 GP)</button>
+          <button class="btn-enh" id="btn-enh-grit">Grit (-25 GP)</button>
+          <button class="btn-evolve" id="btn-evolve">Evolve (-60 GP)</button>
+        </div>
+        <div class="status-line">
+          <span id="user-xp-txt">XP: 0 | Lv: 1</span>
+          <span id="edge-info">AI Habit: Adaptive</span>
+        </div>
+      </div>
     </div>
   </div>
 
   <script>
     (function () {
-      const SAVE_KEY = 'blood_and_glory_save_final_v1';
+      const SAVE_KEY = 'blood_and_glory_save_live_v4';
       const EVO_STAGES = [
         { label: 'Stage 1: Raw', dmgMult: 1.0, scale: 1.0 },
         { label: 'Stage 2: Bloodied', dmgMult: 1.2, scale: 1.06 },
@@ -287,14 +288,8 @@
       };
 
       let prog = {
-        xp: 0,
-        level: 1,
-        gp: 0,
-        powerBonus: 0,
-        gritBonus: 0,
-        evoIndex: 0,
-        userId: 'vanguard',
-        bossId: 'valkyrie'
+        xp: 0, level: 1, gp: 0, powerBonus: 0, gritBonus: 0, evoIndex: 0,
+        userId: 'vanguard', bossId: 'valkyrie'
       };
 
       function loadSave() {
@@ -317,18 +312,22 @@
       }
 
       function saveProgress() {
-        try {
-          localStorage.setItem(SAVE_KEY, JSON.stringify(prog));
-        } catch (e) {}
+        try { localStorage.setItem(SAVE_KEY, JSON.stringify(prog)); } catch (e) {}
       }
 
-      // --- 3D LIVE RING, WRESTLERS & CAMERA ---
+      // --- 3D RING, CROWD ATMOSPHERE & ARTICULATED WRESTLERS ---
       let has3D = false;
-      let scene, camera, renderer, userRig, bossRig, spotMain, spotCrimson;
-      let shakeTime = 0;
-      let camFocusX = 0;
-      let camZoomZ = 8.0;
-      let hitSparks = [];
+      let scene, camera, renderer, userRig, bossRig, spotMain, spotCrimson, crowdGroup;
+      let shakeTime = 0, camFocusX = 0, camZoomZ = 7.6;
+      let hitSparks = [], popTimer = null;
+
+      function showReactionPop(label) {
+        const el = document.getElementById('reaction-pop');
+        el.textContent = label;
+        el.classList.add('show');
+        if (popTimer) clearTimeout(popTimer);
+        popTimer = setTimeout(() => el.classList.remove('show'), 850);
+      }
 
       function applyWrestlerAppearance() {
         if (!has3D || !userRig || !bossRig) return;
@@ -344,21 +343,24 @@
         bossRig.gearMat.color.setHex(bSpec.gearHex);
         bossRig.skinMat.color.setHex(bSpec.skinHex);
         bossRig.bootMat.color.setHex(bSpec.bootHex);
-        const bossScale = prog.bossId === 'undying' ? 1.12 : prog.bossId === 'titan' ? 1.07 : 1.0;
-        bossRig.body.scale.set(bossScale, bossScale, bossScale);
+        const bScale = prog.bossId === 'undying' ? 1.12 : prog.bossId === 'titan' ? 1.07 : 1.0;
+        bossRig.body.scale.set(bScale, bScale, bScale);
       }
 
       function spawnImpactBurst(x, y, z) {
         if (!has3D || !scene) return;
         const burstMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
-        for (let i = 0; i < 7; i++) {
-          const p = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), burstMat);
+        for (let i = 0; i < 8; i++) {
+          const p = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), burstMat);
           p.position.set(x, y, z);
-          const vx = (Math.random() - 0.5) * 0.22;
-          const vy = Math.random() * 0.16 + 0.04;
-          const vz = (Math.random() - 0.5) * 0.22;
           scene.add(p);
-          hitSparks.push({ mesh: p, vx, vy, vz, life: 18 });
+          hitSparks.push({
+            mesh: p,
+            vx: (Math.random() - 0.5) * 0.24,
+            vy: Math.random() * 0.16 + 0.04,
+            vz: (Math.random() - 0.5) * 0.24,
+            life: 16
+          });
         }
       }
 
@@ -366,14 +368,14 @@
         if (typeof THREE === 'undefined') return;
         const container = document.getElementById('arena-stage');
         const w = container.clientWidth || 360;
-        const h = container.clientHeight || 265;
+        const h = container.clientHeight || 205;
 
         scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x090a0f);
-        scene.fog = new THREE.FogExp2(0x090a0f, 0.042);
+        scene.background = new THREE.Color(0x08090e);
+        scene.fog = new THREE.FogExp2(0x08090e, 0.038);
 
-        camera = new THREE.PerspectiveCamera(44, w / h, 0.1, 80);
-        camera.position.set(0, 4.1, 8.0);
+        camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 80);
+        camera.position.set(0, 3.9, 7.6);
         camera.lookAt(0, 1.35, 0);
 
         renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -381,52 +383,54 @@
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         container.appendChild(renderer.domElement);
 
-        scene.add(new THREE.AmbientLight(0x525d73, 1.35));
-        spotMain = new THREE.SpotLight(0xfff1d6, 2.4, 25, Math.PI / 4, 0.5);
+        scene.add(new THREE.AmbientLight(0x58657c, 1.35));
+        spotMain = new THREE.SpotLight(0xfff1d6, 2.4, 26, Math.PI / 4, 0.5);
         spotMain.position.set(-4, 8.5, 4);
         scene.add(spotMain);
 
-        spotCrimson = new THREE.SpotLight(0xef4444, 2.3, 25, Math.PI / 4, 0.5);
+        spotCrimson = new THREE.SpotLight(0xef4444, 2.3, 26, Math.PI / 4, 0.5);
         spotCrimson.position.set(4, 8.5, -3);
         scene.add(spotCrimson);
 
+        // Ring Mat with Blood Stains
         const rCanvas = document.createElement('canvas');
         rCanvas.width = 256; rCanvas.height = 256;
         const ctx = rCanvas.getContext('2d');
-        ctx.fillStyle = '#222533'; ctx.fillRect(0, 0, 256, 256);
+        ctx.fillStyle = '#202432'; ctx.fillRect(0, 0, 256, 256);
         ctx.strokeStyle = '#991b1b'; ctx.lineWidth = 8; ctx.strokeRect(10, 10, 236, 236);
-        ctx.fillStyle = 'rgba(153, 27, 27, 0.38)';
+        ctx.fillStyle = 'rgba(153, 27, 27, 0.4)';
         ctx.beginPath(); ctx.arc(92, 132, 18, 0, Math.PI * 2); ctx.fill();
         ctx.beginPath(); ctx.arc(166, 120, 22, 0, Math.PI * 2); ctx.fill();
 
         const ringTex = new THREE.CanvasTexture(rCanvas);
-        const sideMat = new THREE.MeshStandardMaterial({ color: 0x171923, roughness: 0.8 });
+        const sideMat = new THREE.MeshStandardMaterial({ color: 0x151720, roughness: 0.82 });
         const topMat = new THREE.MeshStandardMaterial({ map: ringTex, roughness: 0.72 });
         const ringBase = new THREE.Mesh(
-          new THREE.BoxGeometry(6.4, 0.45, 6.4),
+          new THREE.BoxGeometry(6.2, 0.45, 6.2),
           [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]
         );
         ringBase.position.y = 0.225;
         scene.add(ringBase);
 
-        const posts = [[-3.0, -3.0], [3.0, -3.0], [3.0, 3.0], [-3.0, 3.0]];
+        // Barb-Wired Ropes & Corner Posts
+        const posts = [[-2.9, -2.9], [2.9, -2.9], [2.9, 2.9], [-2.9, 2.9]];
         const postMat = new THREE.MeshStandardMaterial({ color: 0x52525b, metalness: 0.75, roughness: 0.3 });
         const padMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.6 });
         const wireMat = new THREE.MeshStandardMaterial({ color: 0xe4e4e7, metalness: 0.85, roughness: 0.22 });
         const barbMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35 });
 
         posts.forEach(([x, z]) => {
-          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 2.0, 10), postMat);
-          post.position.set(x, 1.4, z);
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 1.9, 10), postMat);
+          post.position.set(x, 1.35, z);
           scene.add(post);
-          [0.9, 1.35, 1.8].forEach(y => {
-            const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.24, 10), padMat);
+          [0.9, 1.32, 1.75].forEach(y => {
+            const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.22, 10), padMat);
             pad.position.set(x, y, z);
             scene.add(pad);
           });
         });
 
-        [0.9, 1.35, 1.8].forEach(y => {
+        [0.9, 1.32, 1.75].forEach(y => {
           for (let i = 0; i < 4; i++) {
             const a = posts[i], b = posts[(i + 1) % 4];
             const dx = b[0] - a[0], dz = b[1] - a[1];
@@ -438,14 +442,28 @@
             scene.add(rope);
 
             for (let t = 0.2; t <= 0.8; t += 0.3) {
-              const barb = new THREE.Mesh(new THREE.OctahedronGeometry(0.052, 0), barbMat);
+              const barb = new THREE.Mesh(new THREE.OctahedronGeometry(0.05, 0), barbMat);
               barb.position.set(a[0] + dx * t, y, a[1] + dz * t);
               scene.add(barb);
             }
           }
         });
 
-        function buildDetailedWrestler(spec, facingDir) {
+        // Arena Crowd Silhouettes Around Perimeter
+        crowdGroup = new THREE.Group();
+        const crowdMat = new THREE.MeshStandardMaterial({ color: 0x1e2433, roughness: 0.9 });
+        for (let i = -3; i <= 3; i += 0.85) {
+          [-4.4, 4.4].forEach(zPos => {
+            const fan = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.65, 7), crowdMat);
+            fan.position.set(i, 0.35, zPos);
+            const fHead = new THREE.Mesh(new THREE.SphereGeometry(0.13, 7, 7), crowdMat);
+            fHead.position.set(i, 0.8, zPos);
+            crowdGroup.add(fan, fHead);
+          });
+        }
+        scene.add(crowdGroup);
+
+        function buildArticulatedWrestler(spec, facingDir) {
           const root = new THREE.Group();
           const body = new THREE.Group();
           root.add(body);
@@ -459,33 +477,33 @@
           trunks.position.y = 0.96;
           body.add(trunks);
 
-          const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.29, 0.66, 14), gearMat);
+          const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.29, 0.68, 14), gearMat);
           chest.position.y = 1.44;
           body.add(chest);
 
           const padGeo = new THREE.SphereGeometry(0.16, 10, 10);
           const lPad = new THREE.Mesh(padGeo, gearMat);
-          lPad.position.set(0, 1.72, -0.42);
+          lPad.position.set(0, 1.72, -0.43);
           const rPad = new THREE.Mesh(padGeo, gearMat);
-          rPad.position.set(0, 1.72, 0.42);
+          rPad.position.set(0, 1.72, 0.43);
           body.add(lPad, rPad);
 
+          const headGroup = new THREE.Group();
+          headGroup.position.set(0, 2.04, 0);
           const head = new THREE.Mesh(new THREE.SphereGeometry(0.23, 14, 14), skinMat);
-          head.position.y = 2.04;
-          body.add(head);
-
           const brow = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.36), bootMat);
-          brow.position.set(facingDir * 0.16, 2.09, 0);
-          body.add(brow);
+          brow.position.set(facingDir * 0.16, 0.05, 0);
+          headGroup.add(head, brow);
+          body.add(headGroup);
 
           const faceCut = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), bloodMat);
           faceCut.position.set(facingDir * 0.15, 2.02, 0.14);
           faceCut.visible = false;
           body.add(faceCut);
 
-          const chestBlood = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), bloodMat);
+          const chestBlood = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), bloodMat);
           chestBlood.position.set(facingDir * 0.22, 1.48, 0.14);
-          chestBlood.scale.set(0.5, 1.25, 0.9);
+          chestBlood.scale.set(0.5, 1.3, 0.9);
           chestBlood.visible = false;
           body.add(chestBlood);
 
@@ -493,55 +511,43 @@
           const gloveGeo = new THREE.SphereGeometry(0.115, 10, 10);
 
           const leftArmGroup = new THREE.Group();
-          leftArmGroup.position.set(0, 1.66, -0.44);
-          const lArm = new THREE.Mesh(armGeo, skinMat);
-          lArm.position.y = -0.25;
-          const lGlove = new THREE.Mesh(gloveGeo, bootMat);
-          lGlove.position.y = -0.54;
+          leftArmGroup.position.set(0, 1.66, -0.45);
+          const lArm = new THREE.Mesh(armGeo, skinMat); lArm.position.y = -0.25;
+          const lGlove = new THREE.Mesh(gloveGeo, bootMat); lGlove.position.y = -0.54;
           leftArmGroup.add(lArm, lGlove);
 
           const rightArmGroup = new THREE.Group();
-          rightArmGroup.position.set(0, 1.66, 0.44);
-          const rArm = new THREE.Mesh(armGeo, skinMat);
-          rArm.position.y = -0.25;
-          const rGlove = new THREE.Mesh(gloveGeo, bootMat);
-          rGlove.position.y = -0.54;
+          rightArmGroup.position.set(0, 1.66, 0.45);
+          const rArm = new THREE.Mesh(armGeo, skinMat); rArm.position.y = -0.25;
+          const rGlove = new THREE.Mesh(gloveGeo, bootMat); rGlove.position.y = -0.54;
           rightArmGroup.add(rArm, rGlove);
-
           body.add(leftArmGroup, rightArmGroup);
 
           const legGeo = new THREE.CylinderGeometry(0.105, 0.088, 0.48, 8);
           const bootGeo = new THREE.CylinderGeometry(0.095, 0.105, 0.34, 8);
-
-          const lLeg = new THREE.Mesh(legGeo, skinMat);
-          lLeg.position.set(0, 0.62, -0.17);
-          const lBoot = new THREE.Mesh(bootGeo, bootMat);
-          lBoot.position.set(0, 0.22, -0.17);
-
-          const rLeg = new THREE.Mesh(legGeo, skinMat);
-          rLeg.position.set(0, 0.62, 0.17);
-          const rBoot = new THREE.Mesh(bootGeo, bootMat);
-          rBoot.position.set(0, 0.22, 0.17);
-
+          const lLeg = new THREE.Mesh(legGeo, skinMat); lLeg.position.set(0, 0.62, -0.17);
+          const lBoot = new THREE.Mesh(bootGeo, bootMat); lBoot.position.set(0, 0.22, -0.17);
+          const rLeg = new THREE.Mesh(legGeo, skinMat); rLeg.position.set(0, 0.62, 0.17);
+          const rBoot = new THREE.Mesh(bootGeo, bootMat); rBoot.position.set(0, 0.22, 0.17);
           body.add(lLeg, lBoot, rLeg, rBoot);
 
           root.position.y = 0.45;
           scene.add(root);
           return {
-            root, body, leftArm: leftArmGroup, rightArm: rightArmGroup,
+            root, body, headGroup, leftArm: leftArmGroup, rightArm: rightArmGroup,
             skinMat, gearMat, bootMat, faceCut, chestBlood
           };
         }
 
-        userRig = buildDetailedWrestler(ROSTER_USER[prog.userId] || ROSTER_USER.vanguard, 1);
-        bossRig = buildDetailedWrestler(ROSTER_BOSS[prog.bossId] || ROSTER_BOSS.valkyrie, -1);
+        userRig = buildArticulatedWrestler(ROSTER_USER[prog.userId] || ROSTER_USER.vanguard, 1);
+        bossRig = buildArticulatedWrestler(ROSTER_BOSS[prog.bossId] || ROSTER_BOSS.valkyrie, -1);
         has3D = true;
         applyWrestlerAppearance();
 
         window.addEventListener('resize', () => {
           if (!has3D) return;
           const nw = container.clientWidth || 360;
-          const nh = container.clientHeight || 265;
+          const nh = container.clientHeight || 205;
           camera.aspect = nw / nh;
           camera.updateProjectionMatrix();
           renderer.setSize(nw, nh);
@@ -550,19 +556,23 @@
         let t = 0;
         function animate3D() {
           requestAnimationFrame(animate3D);
-          t += 0.06;
+          t += 0.065;
 
           if (!matchOver) {
-            // Subtle live ring pacing & breathing
-            userRig.body.position.y = Math.sin(t * 1.4) * 0.035;
-            bossRig.body.position.y = Math.sin(t * 1.4 + 1.3) * 0.04;
+            userRig.body.position.y = Math.sin(t * 1.5) * 0.035;
+            bossRig.body.position.y = Math.sin(t * 1.5 + 1.2) * 0.04;
+            userRig.headGroup.rotation.z = Math.sin(t * 0.9) * 0.06;
+            bossRig.headGroup.rotation.z = Math.cos(t * 0.9) * 0.06;
             if (!busy) {
-              userRig.root.position.x += (-1.2 + Math.sin(t * 0.6) * 0.18 - userRig.root.position.x) * 0.08;
-              bossRig.root.position.x += (1.2 + Math.cos(t * 0.6) * 0.18 - bossRig.root.position.x) * 0.08;
+              userRig.root.position.x += (-1.15 + Math.sin(t * 0.75) * 0.24 - userRig.root.position.x) * 0.09;
+              bossRig.root.position.x += (1.15 + Math.cos(t * 0.75) * 0.24 - bossRig.root.position.x) * 0.09;
             }
           }
 
-          // Update impact sparks
+          if (crowdGroup) {
+            crowdGroup.position.y = Math.abs(Math.sin(t * 1.8)) * 0.05;
+          }
+
           for (let i = hitSparks.length - 1; i >= 0; i--) {
             const s = hitSparks[i];
             s.mesh.position.x += s.vx;
@@ -576,37 +586,32 @@
             }
           }
 
-          // Dynamic camera & shake
           if (shakeTime > 0) {
             shakeTime -= 0.022;
             camera.position.x = camFocusX + (Math.random() - 0.5) * 0.3;
-            camera.position.y = 4.0 + (Math.random() - 0.5) * 0.24;
+            camera.position.y = 3.85 + (Math.random() - 0.5) * 0.22;
           } else {
             camFocusX += (0 - camFocusX) * 0.08;
-            camZoomZ += (8.0 - camZoomZ) * 0.08;
+            camZoomZ += (7.6 - camZoomZ) * 0.08;
             camera.position.x += (camFocusX - camera.position.x) * 0.12;
-            camera.position.y += (4.05 - camera.position.y) * 0.12;
+            camera.position.y += (3.9 - camera.position.y) * 0.12;
             camera.position.z += (camZoomZ - camera.position.z) * 0.12;
           }
 
           if (spotCrimson) {
-            spotCrimson.intensity = 2.1 + Math.sin(t * 2.2) * 0.45;
+            spotCrimson.intensity = 2.1 + Math.sin(t * 2.4) * 0.5;
           }
 
-          camera.lookAt(camFocusX * 0.5, 1.35, 0);
+          camera.lookAt(camFocusX * 0.45, 1.35, 0);
           renderer.render(scene, camera);
         }
         animate3D();
       }
 
-      // --- LIVE BOUT CLOCK & AI RING LOOP ---
-      let godMode = false;
-      let creatorEdge = true;
-      let matchOver = false;
-      let busy = false;
-      let bossTimer = null;
-      let clockInterval = null;
-      let boutSeconds = 0;
+      // --- LIVE COMBAT, SMART AI HABIT TRACKING & REVERSALS ---
+      let godMode = false, creatorEdge = true, matchOver = false, busy = false;
+      let bossTimer = null, clockInterval = null, boutSeconds = 0;
+      let lastPlayerMove = null, repeatCount = 0;
 
       const state = {
         user: { hp: 105, maxHp: 105, stamina: 105, maxStamina: 105, finisher: 0, bracing: false },
@@ -616,16 +621,17 @@
       function formatClock(sec) {
         const m = String(Math.floor(sec / 60)).padStart(2, '0');
         const s = String(sec % 60).padStart(2, '0');
-        return 'LIVE BOUT • ' + m + ':' + s;
+        return 'LIVE • ' + m + ':' + s;
       }
 
       function updateHeatBadge() {
-        const uRatio = state.user.hp / Math.max(1, state.user.maxHp);
-        const bRatio = state.boss.hp / Math.max(1, state.boss.maxHp);
-        const lowest = Math.min(uRatio, bRatio);
-        let heat = 'CROWD HEAT: 🔥';
-        if (lowest < 0.35) heat = 'CROWD HEAT: 🔥🔥🔥 BLOOD FRENZY';
-        else if (lowest < 0.7) heat = 'CROWD HEAT: 🔥🔥 ROARING';
+        const lowest = Math.min(
+          state.user.hp / Math.max(1, state.user.maxHp),
+          state.boss.hp / Math.max(1, state.boss.maxHp)
+        );
+        let heat = 'HEAT: 🔥';
+        if (lowest < 0.35) heat = 'HEAT: 🔥🔥🔥 BLOOD FRENZY';
+        else if (lowest < 0.7) heat = 'HEAT: 🔥🔥 ROARING';
         document.getElementById('live-heat').textContent = heat;
       }
 
@@ -667,15 +673,9 @@
       function setWoundBadge(elId, ratio) {
         const el = document.getElementById(elId);
         el.classList.remove('bleeding', 'critical');
-        if (ratio > 0.7) {
-          el.textContent = 'Clean';
-        } else if (ratio > 0.35) {
-          el.textContent = 'Bruised & Bleeding';
-          el.classList.add('bleeding');
-        } else {
-          el.textContent = 'Heavy Wounds!';
-          el.classList.add('critical');
-        }
+        if (ratio > 0.7) { el.textContent = 'Clean'; }
+        else if (ratio > 0.35) { el.textContent = 'Bleeding'; el.classList.add('bleeding'); }
+        else { el.textContent = 'Heavy Wounds!'; el.classList.add('critical'); }
       }
 
       function triggerPainEffect(rig, dir, heavy, hitX) {
@@ -684,17 +684,15 @@
         if (!has3D || !rig) return;
         shakeTime = heavy ? 0.38 : 0.2;
         camFocusX = hitX * 0.45;
-        camZoomZ = heavy ? 6.9 : 7.4;
+        camZoomZ = heavy ? 6.8 : 7.3;
         rig.body.rotation.z = dir * (heavy ? 0.45 : 0.28);
         spawnImpactBurst(hitX, 1.55, 0.1);
-        setTimeout(() => {
-          if (!matchOver) rig.body.rotation.z = 0;
-        }, 280);
+        setTimeout(() => { if (!matchOver) rig.body.rotation.z = 0; }, 280);
       }
 
       function animateMove3D(rig, dir, moveType) {
         if (!has3D || !rig) return;
-        const baseX = dir > 0 ? -1.2 : 1.2;
+        const baseX = dir > 0 ? -1.15 : 1.15;
         const lungeDist = moveType === 'finisher' ? 1.45 : moveType === 'grapple' ? 1.15 : 0.9;
         rig.root.position.x = baseX + dir * lungeDist;
 
@@ -723,8 +721,7 @@
       }
 
       function updateUI() {
-        const u = state.user;
-        const b = state.boss;
+        const u = state.user, b = state.boss;
         const uSpec = ROSTER_USER[prog.userId] || ROSTER_USER.vanguard;
         const evo = EVO_STAGES[prog.evoIndex] || EVO_STAGES[0];
         const uHpPct = Math.max(0, (u.hp / u.maxHp) * 100);
@@ -735,31 +732,31 @@
         document.getElementById('user-card-title').textContent = 'YOU — ' + uSpec.name.toUpperCase();
         document.getElementById('stage-user-tag').textContent = uSpec.name.toUpperCase();
         document.getElementById('evo-stage-badge').textContent = evo.label;
-        document.getElementById('gp-txt').textContent = 'Glory Points (GP): ' + prog.gp;
+        document.getElementById('gp-txt').textContent = 'GP: ' + prog.gp;
         document.getElementById('bonus-txt').textContent =
-          'Power +' + prog.powerBonus + ' | Grit +' + prog.gritBonus + ' | Evo ' + evo.dmgMult.toFixed(2) + 'x';
+          'Pwr +' + prog.powerBonus + ' | Grit +' + prog.gritBonus + ' | ' + evo.dmgMult.toFixed(2) + 'x';
 
         document.getElementById('btn-enh-power').disabled = prog.gp < 25;
         document.getElementById('btn-enh-grit').disabled = prog.gp < 25;
         const evoBtn = document.getElementById('btn-evolve');
         if (prog.evoIndex >= EVO_STAGES.length - 1) {
           evoBtn.disabled = true;
-          evoBtn.textContent = 'MAX EVOLUTION REACHED';
+          evoBtn.textContent = 'MAX EVO';
         } else {
           evoBtn.disabled = prog.gp < 60;
-          evoBtn.textContent = 'Evolve Wrestler (-60 GP)';
+          evoBtn.textContent = 'Evolve (-60 GP)';
         }
 
-        document.getElementById('user-hp-txt').textContent = Math.max(0, Math.round(u.hp)) + ' / ' + u.maxHp;
-        document.getElementById('user-st-txt').textContent = Math.max(0, Math.round(u.stamina)) + ' / ' + u.maxStamina;
+        document.getElementById('user-hp-txt').textContent = Math.max(0, Math.round(u.hp)) + '/' + u.maxHp;
+        document.getElementById('user-st-txt').textContent = Math.max(0, Math.round(u.stamina)) + '/' + u.maxStamina;
         document.getElementById('user-fn-txt').textContent = Math.min(100, Math.round(u.finisher)) + '%';
         document.getElementById('user-hp-bar').style.width = uHpPct + '%';
         document.getElementById('user-st-bar').style.width = uStPct + '%';
         document.getElementById('user-fn-bar').style.width = Math.min(100, u.finisher) + '%';
         setWoundBadge('user-wound', uHpPct / 100);
 
-        document.getElementById('boss-hp-txt').textContent = Math.max(0, Math.round(b.hp)) + ' / ' + b.maxHp;
-        document.getElementById('boss-st-txt').textContent = Math.max(0, Math.round(b.stamina)) + ' / ' + b.maxStamina;
+        document.getElementById('boss-hp-txt').textContent = Math.max(0, Math.round(b.hp)) + '/' + b.maxHp;
+        document.getElementById('boss-st-txt').textContent = Math.max(0, Math.round(b.stamina)) + '/' + b.maxStamina;
         document.getElementById('boss-fn-txt').textContent = Math.min(100, Math.round(b.finisher)) + '%';
         document.getElementById('boss-hp-bar').style.width = bHpPct + '%';
         document.getElementById('boss-st-bar').style.width = bStPct + '%';
@@ -783,14 +780,14 @@
         const fnBtn = document.getElementById('act-finisher');
         fnBtn.disabled = lock || u.finisher < 100;
         fnBtn.textContent = matchOver
-          ? 'MATCH FINISHED — HIT START / REMATCH'
+          ? 'BOUT OVER — HIT REMATCH'
           : u.finisher >= 100
           ? 'SIGNATURE FINISHER READY! UNLEASH!'
           : 'SIGNATURE FINISHER (' + Math.min(100, Math.round(u.finisher)) + '% / 100%)';
 
-        document.getElementById('user-xp-txt').textContent = 'XP: ' + prog.xp + ' | Level: ' + prog.level;
+        document.getElementById('user-xp-txt').textContent = 'XP: ' + prog.xp + ' | Lv: ' + prog.level;
         document.getElementById('edge-info').textContent =
-          (creatorEdge ? '+15% Creator' : 'Base') + (godMode ? ' + Mythic Overdrive' : '');
+          repeatCount >= 2 ? 'AI Habit: COUNTERING REPEAT!' : (godMode ? 'AI: Mythic Aggro' : 'AI: Adaptive');
       }
 
       function initMatch() {
@@ -800,32 +797,25 @@
         const stats = getUserMaxStats();
 
         state.user = {
-          hp: stats.maxHp,
-          maxHp: stats.maxHp,
-          stamina: stats.maxStamina,
-          maxStamina: stats.maxStamina,
-          finisher: 0,
-          bracing: false
+          hp: stats.maxHp, maxHp: stats.maxHp,
+          stamina: stats.maxStamina, maxStamina: stats.maxStamina,
+          finisher: 0, bracing: false
         };
-
         state.boss = {
-          hp: Math.round(bSpec.hp * mult),
-          maxHp: Math.round(bSpec.hp * mult),
-          stamina: Math.round(bSpec.stamina * mult),
-          maxStamina: Math.round(bSpec.stamina * mult),
-          finisher: 0,
-          bracing: false
+          hp: Math.round(bSpec.hp * mult), maxHp: Math.round(bSpec.hp * mult),
+          stamina: Math.round(bSpec.stamina * mult), maxStamina: Math.round(bSpec.stamina * mult),
+          finisher: 0, bracing: false
         };
 
-        matchOver = false;
-        busy = false;
-        camFocusX = 0;
-        camZoomZ = 8.0;
+        matchOver = false; busy = false;
+        lastPlayerMove = null; repeatCount = 0;
+        camFocusX = 0; camZoomZ = 7.6;
         document.getElementById('victory-banner').classList.remove('show');
+        document.getElementById('reaction-pop').classList.remove('show');
 
         if (has3D) {
-          userRig.root.position.set(-1.2, 0.45, 0);
-          bossRig.root.position.set(1.2, 0.45, 0);
+          userRig.root.position.set(-1.15, 0.45, 0);
+          bossRig.root.position.set(1.15, 0.45, 0);
           userRig.body.rotation.set(0, 0, 0);
           bossRig.body.rotation.set(0, 0, 0);
           userRig.leftArm.rotation.z = 0;
@@ -842,9 +832,7 @@
         document.getElementById('turn-indicator').textContent = 'Your Move';
 
         startClock();
-        setCommentary(
-          'BELL RINGS! ' + bSpec.name + ' circles in the barb-wired ring—attack, counter, or time your Finisher!'
-        );
+        setCommentary(bSpec.name + ' circles in the barb-wired ring! Mix moves so AI cannot read you!');
         updateUI();
       }
 
@@ -865,59 +853,47 @@
       function checkEnd() {
         const bSpec = ROSTER_BOSS[prog.bossId] || ROSTER_BOSS.valkyrie;
         if (state.boss.hp <= 0) {
-          matchOver = true;
-          busy = false;
+          matchOver = true; busy = false;
           const gainXP = godMode ? 120 : creatorEdge ? 55 : 35;
           const gainGP = godMode ? 45 : creatorEdge ? 25 : 15;
-          prog.xp += gainXP;
-          prog.gp += gainGP;
-
+          prog.xp += gainXP; prog.gp += gainGP;
           let leveled = false;
-          while (prog.xp >= prog.level * 100) {
-            prog.xp -= prog.level * 100;
-            prog.level += 1;
-            leveled = true;
-          }
+          while (prog.xp >= prog.level * 100) { prog.xp -= prog.level * 100; prog.level += 1; leveled = true; }
           saveProgress();
 
           if (has3D) {
             bossRig.body.rotation.z = -1.52;
             userRig.leftArm.rotation.z = 2.65;
             userRig.rightArm.rotation.z = 2.65;
-            camZoomZ = 6.8;
+            camZoomZ = 6.6;
           }
-          document.getElementById('victory-title').textContent = 'GLORY ACHIEVED! (+' + gainGP + ' GP)';
-          document.getElementById('victory-sub').textContent = '+' + gainXP + ' XP earned' + (leveled ? ' • LEVEL UP!' : '!');
+          document.getElementById('victory-title').textContent = 'GLORY! +' + gainGP + ' GP';
+          document.getElementById('victory-sub').textContent = '+' + gainXP + ' XP' + (leveled ? ' • LEVEL UP!' : '');
           document.getElementById('victory-banner').classList.add('show');
           document.getElementById('match-state-txt').textContent = 'VICTORY!';
           document.getElementById('turn-indicator').textContent = 'Finished';
-          setCommentary('KNOCKOUT! ' + bSpec.name + ' crashes down! You earned +' + gainXP + ' XP and +' + gainGP + ' GP!');
+          setCommentary('KNOCKOUT! ' + bSpec.name + ' crashes down! Earned +' + gainXP + ' XP & +' + gainGP + ' GP!');
           updateUI();
           return true;
         }
         if (state.user.hp <= 0) {
-          matchOver = true;
-          busy = false;
-          prog.xp += 15;
-          prog.gp += 8;
-          while (prog.xp >= prog.level * 100) {
-            prog.xp -= prog.level * 100;
-            prog.level += 1;
-          }
+          matchOver = true; busy = false;
+          prog.xp += 15; prog.gp += 8;
+          while (prog.xp >= prog.level * 100) { prog.xp -= prog.level * 100; prog.level += 1; }
           saveProgress();
 
           if (has3D) {
             userRig.body.rotation.z = 1.52;
             bossRig.leftArm.rotation.z = -2.65;
             bossRig.rightArm.rotation.z = -2.65;
-            camZoomZ = 6.8;
+            camZoomZ = 6.6;
           }
-          document.getElementById('victory-title').textContent = 'DEFEATED ON THE CANVAS (+8 GP)';
-          document.getElementById('victory-sub').textContent = bSpec.name + ' stands tall—Enhance, Evolve, and Rematch!';
+          document.getElementById('victory-title').textContent = 'DEFEATED (+8 GP)';
+          document.getElementById('victory-sub').textContent = bSpec.name + ' dominates!';
           document.getElementById('victory-banner').classList.add('show');
           document.getElementById('match-state-txt').textContent = 'DEFEATED';
           document.getElementById('turn-indicator').textContent = 'Finished';
-          setCommentary('DOWN FOR THE COUNT! ' + bSpec.name + ' overpowers you—salvaged +15 XP & +8 GP.');
+          setCommentary('DOWN FOR THE COUNT! ' + bSpec.name + ' takes the bout—salvaged +15 XP & +8 GP.');
           updateUI();
           return true;
         }
@@ -926,53 +902,62 @@
 
       function bossTurn() {
         if (matchOver) return;
-        document.getElementById('turn-indicator').textContent = 'Boss Charging...';
+        document.getElementById('turn-indicator').textContent = 'AI Reading...';
         updateUI();
 
         bossTimer = setTimeout(function () {
           if (matchOver) return;
-          const b = state.boss;
+          const b = state.boss, u = state.user;
           const bSpec = ROSTER_BOSS[prog.bossId] || ROSTER_BOSS.valkyrie;
           const mult = getBossMultiplier();
 
           if (b.stamina < 15 && b.finisher < 100) {
             b.stamina = Math.min(b.maxStamina, b.stamina + 26);
-            setCommentary(bSpec.name + ' backs off near the barb wires, gulping air to recover stamina.');
+            showReactionPop('AI CATCHING BREATH');
+            setCommentary(bSpec.name + ' steps back near the barb wires to recover stamina.');
             busy = false;
             document.getElementById('turn-indicator').textContent = 'Your Move';
             updateUI();
             return;
           }
 
+          // Smart AI: if player repeated same attack twice, AI reverses/counters with bonus bite
+          const aiReversal = (repeatCount >= 2 && (lastPlayerMove === 'strike' || lastPlayerMove === 'grapple'));
           const isFin = b.finisher >= 100;
-          const isGrapple = !isFin && b.stamina >= 22 && Math.random() < 0.45;
+          const isGrapple = !isFin && b.stamina >= 22 && (aiReversal || Math.random() < 0.45);
           const moveCode = isFin ? 'finisher' : isGrapple ? 'grapple' : 'strike';
           const base = isFin ? 36 : isGrapple ? 22 : 16;
           const cost = isFin ? 0 : isGrapple ? 22 : 15;
+          const revBonus = aiReversal ? 1.25 : 1.0;
 
           if (isFin) b.finisher = 0;
           b.stamina = Math.max(0, b.stamina - cost);
 
           animateMove3D(bossRig, -1, moveCode);
-          triggerPainEffect(userRig, 1, isFin || isGrapple, -1.0);
+          triggerPainEffect(userRig, 1, isFin || isGrapple || aiReversal, -1.0);
 
-          const dealt = applyDmg(state.user, Math.round(base * mult), isFin);
-          state.user.finisher = Math.min(100, state.user.finisher + 20);
+          const dealt = applyDmg(u, Math.round(base * mult * revBonus), isFin);
+          u.finisher = Math.min(100, u.finisher + 20);
 
-          setCommentary(
-            isFin
-              ? 'FINISHER IMPACT! ' + bSpec.name + ' blasts you for ' + dealt + ' brutal damage!'
-              : isGrapple
-              ? 'SLAM! ' + bSpec.name + ' catches you in a heavy grapple for ' + dealt + ' damage!'
-              : 'CRACK! ' + bSpec.name + ' snaps your head back for ' + dealt + ' damage!'
-          );
+          if (aiReversal) {
+            showReactionPop('AI REVERSAL!');
+            setCommentary('REVERSAL! ' + bSpec.name + ' read your repeated move and punishes you for ' + dealt + ' dmg!');
+            repeatCount = 0;
+          } else {
+            showReactionPop(isFin ? 'BOSS FINISHER!' : isGrapple ? 'HEAVY SLAM!' : 'HARD STRIKE!');
+            setCommentary(
+              isFin ? bSpec.name + ' hits a FINISHER for ' + dealt + ' damage!'
+              : isGrapple ? bSpec.name + ' slams you in a grapple for ' + dealt + ' damage!'
+              : bSpec.name + ' lands a crisp strike for ' + dealt + ' damage!'
+            );
+          }
 
           if (!checkEnd()) {
             busy = false;
             document.getElementById('turn-indicator').textContent = 'Your Move';
             updateUI();
           }
-        }, 520);
+        }, 480);
       }
 
       function playerMove(type) {
@@ -982,11 +967,16 @@
         const uSpec = ROSTER_USER[prog.userId] || ROSTER_USER.vanguard;
         u.bracing = false;
 
+        if (type === lastPlayerMove) { repeatCount += 1; }
+        else { lastPlayerMove = type; repeatCount = 1; }
+
         if (type === 'counter') {
           u.bracing = true;
           u.stamina = Math.min(u.maxStamina, u.stamina + 14);
           u.finisher = Math.min(100, u.finisher + 14);
-          setCommentary(uSpec.name + ' sets a low guard, absorbing impact and regaining +14 Stamina.');
+          repeatCount = 0;
+          showReactionPop('GUARD BRACED');
+          setCommentary(uSpec.name + ' braces guard (+14 Stamina), ready to absorb incoming blows!');
           updateUI();
           bossTurn();
           return;
@@ -996,19 +986,18 @@
         const cost = isFin ? 0 : type === 'grapple' ? 24 : 16;
         const rawBase = isFin ? 40 : type === 'grapple' ? 24 : 18;
 
-        if (isFin) u.finisher = 0;
+        if (isFin) { u.finisher = 0; repeatCount = 0; }
         u.stamina = Math.max(0, u.stamina - cost);
 
         animateMove3D(userRig, 1, type);
         triggerPainEffect(bossRig, -1, isFin || type === 'grapple', 1.0);
 
         const dealt = applyDmg(state.boss, getUserAttackPower(rawBase), isFin);
+        showReactionPop(isFin ? 'FINISHER SLAM!' : type === 'grapple' ? 'BRUTAL GRAPPLE!' : 'HEAVY STRIKE!');
         setCommentary(
-          isFin
-            ? 'SIGNATURE FINISHER! ' + uSpec.name + ' drives the rival down for ' + dealt + ' damage!'
-            : type === 'grapple'
-            ? 'BRUTAL GRAPPLE! ' + uSpec.name + ' wrenches the rival for ' + dealt + ' damage!'
-            : 'HEAVY STRIKE! ' + uSpec.name + ' connects clean for ' + dealt + ' damage!'
+          isFin ? 'FINISHER! ' + uSpec.name + ' crushes rival for ' + dealt + ' damage!'
+          : type === 'grapple' ? 'GRAPPLE! ' + uSpec.name + ' wrenches rival for ' + dealt + ' damage!'
+          : 'STRIKE! ' + uSpec.name + ' hits clean for ' + dealt + ' damage!'
         );
 
         if (!checkEnd()) {
@@ -1017,49 +1006,35 @@
       }
 
       document.getElementById('select-user').addEventListener('change', (e) => {
-        prog.userId = e.target.value;
-        saveProgress();
-        initMatch();
+        prog.userId = e.target.value; saveProgress(); initMatch();
       });
-
       document.getElementById('select-boss').addEventListener('change', (e) => {
-        prog.bossId = e.target.value;
-        saveProgress();
-        initMatch();
+        prog.bossId = e.target.value; saveProgress(); initMatch();
       });
 
       document.getElementById('btn-enh-power').addEventListener('click', () => {
         if (prog.gp < 25) return;
-        prog.gp -= 25;
-        prog.powerBonus += 1;
-        saveProgress();
-        setCommentary('Power Enhanced! All strikes, grapples, and finishers hit harder.');
+        prog.gp -= 25; prog.powerBonus += 1; saveProgress();
+        setCommentary('Power Enhanced! Strikes, grapples, and finishers hit harder.');
         updateUI();
       });
-
       document.getElementById('btn-enh-grit').addEventListener('click', () => {
         if (prog.gp < 25) return;
-        prog.gp -= 25;
-        prog.gritBonus += 1;
-        saveProgress();
+        prog.gp -= 25; prog.gritBonus += 1; saveProgress();
         if (!matchOver) {
           const stats = getUserMaxStats();
-          state.user.maxHp = stats.maxHp;
-          state.user.maxStamina = stats.maxStamina;
+          state.user.maxHp = stats.maxHp; state.user.maxStamina = stats.maxStamina;
           state.user.hp = Math.min(state.user.maxHp, state.user.hp + 10);
           state.user.stamina = Math.min(state.user.maxStamina, state.user.stamina + 8);
         }
         setCommentary('Grit Enhanced! Max Health & Stamina reinforced.');
         updateUI();
       });
-
       document.getElementById('btn-evolve').addEventListener('click', () => {
         if (prog.gp < 60 || prog.evoIndex >= EVO_STAGES.length - 1) return;
-        prog.gp -= 60;
-        prog.evoIndex += 1;
-        saveProgress();
+        prog.gp -= 60; prog.evoIndex += 1; saveProgress();
         applyWrestlerAppearance();
-        setCommentary('EVOLUTION COMPLETE! ' + EVO_STAGES[prog.evoIndex].label + ' unlocked!');
+        setCommentary('EVOLVED! ' + EVO_STAGES[prog.evoIndex].label + ' active!');
         updateUI();
       });
 
@@ -1071,17 +1046,15 @@
       document.getElementById('btn-boss-tier').addEventListener('click', (e) => {
         creatorEdge = !creatorEdge;
         e.target.classList.toggle('active-mode', creatorEdge);
-        e.target.textContent = creatorEdge ? 'Creator Boss: +15% Edge' : 'Creator Boss: Equal Stats';
+        e.target.textContent = creatorEdge ? 'Creator +15%' : 'Creator Equal';
         initMatch();
       });
-
       document.getElementById('btn-god-mode').addEventListener('click', (e) => {
         godMode = !godMode;
         e.target.classList.toggle('active-mode', godMode);
-        e.target.textContent = godMode ? 'Almost-Impossible Boss: ON' : 'Almost-Impossible Boss: OFF';
+        e.target.textContent = godMode ? 'Mythic Boss: ON' : 'Mythic Boss: OFF';
         initMatch();
       });
-
       document.getElementById('btn-reset').addEventListener('click', initMatch);
 
       loadSave();
