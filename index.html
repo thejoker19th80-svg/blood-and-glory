@@ -10,7 +10,7 @@
     body { background: #08090e; color: #f5f5f7; min-height: 100vh; padding: 8px; transition: background 0.14s; }
     body.blood-flash { background: #2c0707; }
 
-    .wrap { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
+    .wrap { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
 
     .battle-top { display: grid; grid-template-columns: 1.25fr 1fr; gap: 8px; align-items: stretch; }
     #arena-stage {
@@ -68,6 +68,7 @@
     button:active:not(:disabled) { transform: scale(0.97); }
     button:disabled { opacity: 0.35 !important; cursor: not-allowed; filter: grayscale(60%); }
     button.active-mode { background: #b91c1c; }
+    button.sound-on { background: #15803d; }
 
     .btn-strike { background: #dc2626; }
     .btn-grapple { background: #9a3412; }
@@ -104,10 +105,16 @@
     .setup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .roster-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
     .roster-box { display: flex; flex-direction: column; gap: 3px; font-size: 10px; color: #cbd5e1; }
-    select {
+    select, input {
       background: #0b0d14; color: #fff; border: 1px solid rgba(255,255,255,0.2);
-      border-radius: 7px; padding: 6px; font-size: 11px; font-weight: bold;
+      border-radius: 7px; padding: 6px; font-size: 11px; font-weight: bold; width: 100%;
     }
+    .custom-box {
+      margin-top: 7px; padding-top: 7px; border-top: 1px solid rgba(255,255,255,0.1);
+      display: grid; grid-template-columns: 1.3fr 1fr 0.8fr auto; gap: 6px; align-items: end;
+    }
+    .btn-create { background: #b45309; }
+
     .controls-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
     .evo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
     .btn-enh { background: #0f766e; }
@@ -116,7 +123,7 @@
     .status-line { font-size: 10px; color: #94a3b8; margin-top: 6px; display: flex; justify-content: space-between; }
 
     @media (max-width: 720px) {
-      .battle-top, .fighters-strip, .setup-grid { grid-template-columns: 1fr; }
+      .battle-top, .fighters-strip, .setup-grid, .custom-box { grid-template-columns: 1fr; }
       #arena-stage { height: 190px; }
       .bars-row { grid-template-columns: 1fr; gap: 4px; }
       .evo-grid { grid-template-columns: 1fr; }
@@ -159,7 +166,7 @@
 
         <div class="live-box">
           <div class="live-tag">● LIVE AI RING COMMENTARY</div>
-          <div id="commentary-text">Bell rings! Watch stamina fatigue & counter momentum in the barb-wired ring!</div>
+          <div id="commentary-text">Bell rings! Create your custom wrestler or pick any of the 5 classes and test live!</div>
         </div>
       </div>
     </div>
@@ -211,16 +218,19 @@
     <div class="setup-grid">
       <div class="card">
         <div class="f-header">
-          <span>LIVE ROSTER & BOSS TIER</span>
+          <span>LIVE ROSTER, CUSTOM FIGHTER & TIERS</span>
           <span style="color:#94a3b8; font-size:10px;" id="match-state-txt">Live Bout</span>
         </div>
         <div class="roster-row">
           <div class="roster-box">
-            <label for="select-user">Your Wrestler</label>
+            <label for="select-user">Your Wrestler (5 Classes + Custom)</label>
             <select id="select-user">
-              <option value="vanguard">Iron Vanguard (Balanced)</option>
-              <option value="reaper">Barbwire Reaper (Power)</option>
-              <option value="viper">Crimson Viper (Stamina)</option>
+              <option value="striker">Striker — Iron Vanguard</option>
+              <option value="grappler">Grappler — Barbwire Reaper</option>
+              <option value="technician">Technician — Crimson Viper</option>
+              <option value="brawler">Brawler — Pit Juggernaut</option>
+              <option value="highflyer">High-Flyer — Sky Phantom</option>
+              <option value="custom">Custom Wrestler (Your Build)</option>
             </select>
           </div>
           <div class="roster-box">
@@ -232,9 +242,39 @@
             </select>
           </div>
         </div>
+
+        <div class="custom-box">
+          <div class="roster-box">
+            <label for="custom-name">Custom Name</label>
+            <input id="custom-name" type="text" maxlength="18" placeholder="e.g. Shadow Fang" />
+          </div>
+          <div class="roster-box">
+            <label for="custom-class">Class Focus</label>
+            <select id="custom-class">
+              <option value="striker">Striker (+Power)</option>
+              <option value="grappler">Grappler (+HP/Slam)</option>
+              <option value="technician">Technician (+Stamina)</option>
+              <option value="brawler">Brawler (+HP & Power)</option>
+              <option value="highflyer">High-Flyer (+Stm & Pwr)</option>
+            </select>
+          </div>
+          <div class="roster-box">
+            <label for="custom-color">Gear Color</label>
+            <select id="custom-color">
+              <option value="0x2563eb">Cobalt</option>
+              <option value="0xd97706">Gold/Amber</option>
+              <option value="0x16a34a">Emerald</option>
+              <option value="0x9333ea">Violet</option>
+              <option value="0xe11d48">Crimson</option>
+            </select>
+          </div>
+          <button class="btn-create" id="btn-save-custom">Use Custom</button>
+        </div>
+
         <div class="controls-row">
           <button id="btn-boss-tier" class="active-mode">Creator +15%</button>
           <button id="btn-god-mode">Mythic Boss: OFF</button>
+          <button id="btn-sound" class="sound-on">Sound: ON</button>
           <button id="btn-reset">Rematch</button>
         </div>
       </div>
@@ -263,17 +303,19 @@
 
   <script>
     (function () {
-      const SAVE_KEY = 'blood_and_glory_save_live_v9_10';
+      const SAVE_KEY = 'blood_and_glory_save_final_v12';
       const EVO_STAGES = [
         { label: 'Stage 1: Raw', dmgMult: 1.0, scale: 1.0 },
         { label: 'Stage 2: Bloodied', dmgMult: 1.2, scale: 1.06 },
         { label: 'Stage 3: Apex', dmgMult: 1.45, scale: 1.12 }
       ];
 
-      const ROSTER_USER = {
-        vanguard: { name: 'Iron Vanguard', hp: 105, stamina: 105, powerAdd: 2, gearHex: 0x2563eb, skinHex: 0xd69e7e, bootHex: 0x1e293b },
-        reaper:   { name: 'Barbwire Reaper', hp: 115, stamina: 95,  powerAdd: 5, gearHex: 0x7c2d12, skinHex: 0xc48b69, bootHex: 0x18181b },
-        viper:    { name: 'Crimson Viper', hp: 95,  stamina: 120, powerAdd: 3, gearHex: 0x0f766e, skinHex: 0xdda17e, bootHex: 0x111827 }
+      const CLASS_BASE = {
+        striker:    { name: 'Iron Vanguard',  hp: 105, stamina: 105, powerAdd: 3, gearHex: 0x2563eb, skinHex: 0xd69e7e, bootHex: 0x1e293b },
+        grappler:   { name: 'Barbwire Reaper',hp: 118, stamina: 95,  powerAdd: 5, gearHex: 0x7c2d12, skinHex: 0xc48b69, bootHex: 0x18181b },
+        technician: { name: 'Crimson Viper',  hp: 96,  stamina: 122, powerAdd: 3, gearHex: 0x0f766e, skinHex: 0xdda17e, bootHex: 0x111827 },
+        brawler:    { name: 'Pit Juggernaut', hp: 125, stamina: 100, powerAdd: 4, gearHex: 0x4338ca, skinHex: 0xb87c5a, bootHex: 0x09090b },
+        highflyer:  { name: 'Sky Phantom',    hp: 98,  stamina: 118, powerAdd: 4, gearHex: 0x0284c7, skinHex: 0xe0a686, bootHex: 0x1e1b4b }
       };
 
       const ROSTER_BOSS = {
@@ -284,8 +326,21 @@
 
       let prog = {
         xp: 0, level: 1, gp: 0, powerBonus: 0, gritBonus: 0, evoIndex: 0,
-        userId: 'vanguard', bossId: 'valkyrie'
+        userId: 'striker', bossId: 'valkyrie',
+        custom: { name: 'Shadow Fang', cls: 'brawler', gearHex: 0x9333ea }
       };
+
+      function getActiveUserSpec() {
+        if (prog.userId === 'custom') {
+          const base = CLASS_BASE[prog.custom.cls] || CLASS_BASE.brawler;
+          const cleanName = (prog.custom.name || 'Custom Fighter').trim() || 'Custom Fighter';
+          return Object.assign({}, base, {
+            name: cleanName,
+            gearHex: Number(prog.custom.gearHex) || base.gearHex
+          });
+        }
+        return CLASS_BASE[prog.userId] || CLASS_BASE.striker;
+      }
 
       function loadSave() {
         try {
@@ -299,8 +354,13 @@
               powerBonus: Math.max(0, Number(p.powerBonus) || 0),
               gritBonus: Math.max(0, Number(p.gritBonus) || 0),
               evoIndex: Math.min(EVO_STAGES.length - 1, Math.max(0, Number(p.evoIndex) || 0)),
-              userId: ROSTER_USER[p.userId] ? p.userId : 'vanguard',
-              bossId: ROSTER_BOSS[p.bossId] ? p.bossId : 'valkyrie'
+              userId: (CLASS_BASE[p.userId] || p.userId === 'custom') ? p.userId : 'striker',
+              bossId: ROSTER_BOSS[p.bossId] ? p.bossId : 'valkyrie',
+              custom: {
+                name: (p.custom && p.custom.name) ? String(p.custom.name).slice(0, 18) : 'Shadow Fang',
+                cls: (p.custom && CLASS_BASE[p.custom.cls]) ? p.custom.cls : 'brawler',
+                gearHex: (p.custom && Number(p.custom.gearHex)) ? Number(p.custom.gearHex) : 0x9333ea
+              }
             };
           }
         } catch (e) {}
@@ -310,8 +370,44 @@
         try { localStorage.setItem(SAVE_KEY, JSON.stringify(prog)); } catch (e) {}
       }
 
+      // --- ZERO-BUDGET WEB AUDIO SFX ---
+      let soundEnabled = true;
+      let audioCtx = null;
+
+      function playTone(freq, duration, type, gainVal) {
+        if (!soundEnabled) return;
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type || 'triangle';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(gainVal || 0.12, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (e) {}
+      }
+
+      function sfxHit(heavy) {
+        playTone(heavy ? 95 : 155, heavy ? 0.22 : 0.12, heavy ? 'sawtooth' : 'triangle', heavy ? 0.15 : 0.1);
+      }
+      function sfxReversal() {
+        playTone(320, 0.16, 'square', 0.08);
+      }
+      function sfxBell(win) {
+        playTone(win ? 523 : 220, 0.35, 'sine', 0.12);
+      }
+
+      // --- 3D RING, CROWD & WRESTLERS ---
       let has3D = false;
-      let scene, camera, renderer, userRig, bossRig, spotMain, spotCrimson, crowdGroup;
+      let scene, camera, renderer, userRig, bossRig, spotCrimson, crowdGroup;
       let shakeTime = 0, camFocusX = 0, camZoomZ = 7.6;
       let hitSparks = [], popTimer = null;
 
@@ -325,7 +421,7 @@
 
       function applyWrestlerAppearance() {
         if (!has3D || !userRig || !bossRig) return;
-        const uSpec = ROSTER_USER[prog.userId] || ROSTER_USER.vanguard;
+        const uSpec = getActiveUserSpec();
         const bSpec = ROSTER_BOSS[prog.bossId] || ROSTER_BOSS.valkyrie;
         const evo = EVO_STAGES[prog.evoIndex] || EVO_STAGES[0];
 
@@ -378,7 +474,7 @@
         container.appendChild(renderer.domElement);
 
         scene.add(new THREE.AmbientLight(0x58657c, 1.35));
-        spotMain = new THREE.SpotLight(0xfff1d6, 2.4, 26, Math.PI / 4, 0.5);
+        const spotMain = new THREE.SpotLight(0xfff1d6, 2.4, 26, Math.PI / 4, 0.5);
         spotMain.position.set(-4, 8.5, 4);
         scene.add(spotMain);
 
@@ -528,7 +624,7 @@
           };
         }
 
-        userRig = buildArticulatedWrestler(ROSTER_USER[prog.userId] || ROSTER_USER.vanguard, 1);
+        userRig = buildArticulatedWrestler(getActiveUserSpec(), 1);
         bossRig = buildArticulatedWrestler(ROSTER_BOSS[prog.bossId] || ROSTER_BOSS.valkyrie, -1);
         has3D = true;
         applyWrestlerAppearance();
@@ -643,7 +739,7 @@
       }
 
       function getUserMaxStats() {
-        const uSpec = ROSTER_USER[prog.userId] || ROSTER_USER.vanguard;
+        const uSpec = getActiveUserSpec();
         const lvBonus = (prog.level - 1) * 8;
         return {
           maxHp: uSpec.hp + lvBonus + prog.gritBonus * 10,
@@ -652,7 +748,7 @@
       }
 
       function getUserAttackPower(rawBase) {
-        const uSpec = ROSTER_USER[prog.userId] || ROSTER_USER.vanguard;
+        const uSpec = getActiveUserSpec();
         const evo = EVO_STAGES[prog.evoIndex] || EVO_STAGES[0];
         const lvDmg = (prog.level - 1) * 3;
         const stmRatio = state.user.stamina / Math.max(1, state.user.maxStamina);
@@ -718,7 +814,7 @@
 
       function updateUI() {
         const u = state.user, b = state.boss;
-        const uSpec = ROSTER_USER[prog.userId] || ROSTER_USER.vanguard;
+        const uSpec = getActiveUserSpec();
         const evo = EVO_STAGES[prog.evoIndex] || EVO_STAGES[0];
         const uHpPct = Math.max(0, (u.hp / u.maxHp) * 100);
         const uStPct = Math.max(0, (u.stamina / u.maxStamina) * 100);
@@ -790,6 +886,7 @@
       function initMatch() {
         if (bossTimer) clearTimeout(bossTimer);
         const bSpec = ROSTER_BOSS[prog.bossId] || ROSTER_BOSS.valkyrie;
+        const uSpec = getActiveUserSpec();
         const mult = getBossMultiplier();
         const stats = getUserMaxStats();
 
@@ -829,7 +926,8 @@
         document.getElementById('turn-indicator').textContent = 'Your Move';
 
         startClock();
-        setCommentary(bSpec.name + ' enters the barb-wired ring! Mix moves & brace for momentum!');
+        playTone(440, 0.14, 'sine', 0.08);
+        setCommentary(uSpec.name + ' vs ' + bSpec.name + ' in the barb-wired ring! Fight live!');
         updateUI();
       }
 
@@ -838,9 +936,7 @@
         if (target.bracing) {
           dmg = Math.round(dmg * 0.35);
           target.bracing = false;
-          if (target === state.user) {
-            target.momentum = true;
-          }
+          if (target === state.user) target.momentum = true;
         }
         if (target === state.boss && godMode && !isFinisher) {
           dmg = Math.max(1, Math.round(dmg * 0.35));
@@ -860,6 +956,7 @@
           let leveled = false;
           while (prog.xp >= prog.level * 100) { prog.xp -= prog.level * 100; prog.level += 1; leveled = true; }
           saveProgress();
+          sfxBell(true);
 
           if (has3D) {
             bossRig.body.rotation.z = -1.52;
@@ -881,6 +978,7 @@
           prog.xp += 15; prog.gp += 8;
           while (prog.xp >= prog.level * 100) { prog.xp -= prog.level * 100; prog.level += 1; }
           saveProgress();
+          sfxBell(false);
 
           if (has3D) {
             userRig.body.rotation.z = 1.52;
@@ -939,10 +1037,12 @@
           u.finisher = Math.min(100, u.finisher + bSpec.fnGain);
 
           if (aiReversal) {
+            sfxReversal();
             showReactionPop('AI REVERSAL!');
             setCommentary('REVERSAL! ' + bSpec.name + ' read your repeated move and punishes you for ' + dealt + ' dmg!');
             repeatCount = 0;
           } else {
+            sfxHit(isFin || isGrapple);
             showReactionPop(isFin ? 'BOSS FINISHER!' : isGrapple ? 'HEAVY SLAM!' : 'HARD STRIKE!');
             setCommentary(
               isFin ? bSpec.name + ' hits a FINISHER for ' + dealt + ' damage!'
@@ -963,7 +1063,7 @@
         if (matchOver || busy) return;
         busy = true;
         const u = state.user;
-        const uSpec = ROSTER_USER[prog.userId] || ROSTER_USER.vanguard;
+        const uSpec = getActiveUserSpec();
         u.bracing = false;
 
         if (type === lastPlayerMove) { repeatCount += 1; }
@@ -974,6 +1074,7 @@
           u.stamina = Math.min(u.maxStamina, u.stamina + 14);
           u.finisher = Math.min(100, u.finisher + 14);
           repeatCount = 0;
+          playTone(280, 0.12, 'sine', 0.08);
           showReactionPop('GUARD BRACED');
           setCommentary(uSpec.name + ' braces guard (+14 Stamina)—absorb a hit to build Momentum!');
           updateUI();
@@ -991,6 +1092,7 @@
 
         animateMove3D(userRig, 1, type);
         triggerPainEffect(bossRig, -1, isFin || type === 'grapple' || usedMomentum, 1.0);
+        sfxHit(isFin || type === 'grapple' || usedMomentum);
 
         const dealt = applyDmg(state.boss, getUserAttackPower(rawBase), isFin);
         u.momentum = false;
@@ -1018,6 +1120,19 @@
       });
       document.getElementById('select-boss').addEventListener('change', (e) => {
         prog.bossId = e.target.value; saveProgress(); initMatch();
+      });
+
+      document.getElementById('btn-save-custom').addEventListener('click', () => {
+        const nameVal = (document.getElementById('custom-name').value || '').trim() || 'Shadow Fang';
+        const clsVal = document.getElementById('custom-class').value;
+        const colorVal = Number(document.getElementById('custom-color').value) || 0x9333ea;
+
+        prog.custom = { name: nameVal.slice(0, 18), cls: clsVal, gearHex: colorVal };
+        prog.userId = 'custom';
+        document.getElementById('select-user').value = 'custom';
+        saveProgress();
+        initMatch();
+        setCommentary('Custom Wrestler "' + prog.custom.name + '" (' + clsVal.toUpperCase() + ') entered the ring!');
       });
 
       document.getElementById('btn-enh-power').addEventListener('click', () => {
@@ -1063,11 +1178,19 @@
         e.target.textContent = godMode ? 'Mythic Boss: ON' : 'Mythic Boss: OFF';
         initMatch();
       });
+      document.getElementById('btn-sound').addEventListener('click', (e) => {
+        soundEnabled = !soundEnabled;
+        e.target.classList.toggle('sound-on', soundEnabled);
+        e.target.textContent = soundEnabled ? 'Sound: ON' : 'Sound: OFF';
+      });
       document.getElementById('btn-reset').addEventListener('click', initMatch);
 
       loadSave();
       document.getElementById('select-user').value = prog.userId;
       document.getElementById('select-boss').value = prog.bossId;
+      document.getElementById('custom-name').value = prog.custom.name;
+      document.getElementById('custom-class').value = prog.custom.cls;
+      document.getElementById('custom-color').value = String(prog.custom.gearHex);
       init3D();
       initMatch();
     })();
